@@ -236,6 +236,11 @@ public class Utility {
         manager.clearUserRestriction(adminComponent, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES);
         manager.clearUserRestriction(adminComponent, UserManager.DISALLOW_UNINSTALL_APPS);
 
+        // Fork change: Android sets DISALLOW_DEBUGGING_FEATURES on a managed profile by
+        // default, which makes the profile invisible to adb ("Shell does not have
+        // permission to access user N"). This device is administered over adb, so clear it.
+        manager.clearUserRestriction(adminComponent, UserManager.DISALLOW_DEBUGGING_FEATURES);
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             // Polyfill for UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES
             // Don't use this on Android Oreo and later, it will crash
