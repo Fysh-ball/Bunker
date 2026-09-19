@@ -60,6 +60,17 @@
 
         <!-- An activity that wraps intents that cross the profile boundary -->
         <!-- Needed because only cross-profile Activity intents are supported -->
+        <activity android:name=".ui.ShellConfigActivity"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.AppCompat.Translucent.NoTitleBar"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="net.typeblog.shelter.action.SET_AUTO_FREEZE_LIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity android:name=".ui.DummyActivity"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"

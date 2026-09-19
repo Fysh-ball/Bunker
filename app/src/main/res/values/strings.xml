@@ -117,4 +117,6 @@
 
     <!-- Formats -->
     <string name="format_minutes">%d min</string>
+    <string name="auto_freeze_list_set">Auto freeze list set: %1$d apps</string>
+    <string name="auto_freeze_list_wrong_profile">Auto freeze list must be set in the main profile</string>
 </resources>

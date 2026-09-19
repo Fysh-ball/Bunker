@@ -1,0 +1,60 @@
+package net.typeblog.shelter.ui;
+
+import android.app.Activity;
+import android.app.admin.DevicePolicyManager;
+import android.content.Context;
+import android.os.Bundle;
+import android.widget.Toast;
+
+import net.typeblog.shelter.R;
+import net.typeblog.shelter.util.LocalStorageManager;
+
+// Fork addition: a configuration entry point that adb can drive.
+//
+// Bulk profile setup is unworkable by hand: marking 57 apps for auto-freeze means 57
+// long-presses in the app list.
+//
+// The guard is declarative, in the manifest: android:permission on this activity demands
+// INTERACT_ACROSS_USERS_FULL, which is signature|privileged. adb shell holds it and no
+// installed app can obtain it, so no app can reach this component. A getLaunchedFromUid()
+// check cannot do this job from API 34 onwards, because the launching process must opt
+// into sharing its identity and "am start" has no way to do that: it reports uid -1 and
+// package null. Measured on Android 16, SDK 36.
+//
+// This writes one Shelter preference and nothing else. It cannot read or alter the
+// contents of either profile.
+public class ShellConfigActivity extends Activity {
+    // Extra "list": comma separated package names. An empty string clears the list.
+    public static final String SET_AUTO_FREEZE_LIST = "net.typeblog.shelter.action.SET_AUTO_FREEZE_LIST";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        if (SET_AUTO_FREEZE_LIST.equals(getIntent().getAction())) {
+            setAutoFreezeList();
+        }
+
+        finish();
+    }
+
+    private void setAutoFreezeList() {
+        // The list belongs to the main profile: that is where actionPublicFreezeAll()
+        // reads it before forwarding FREEZE_ALL_IN_LIST to the profile owner. Writing it
+        // on the profile side would store it where nothing ever reads it, so say so
+        // rather than failing quietly.
+        DevicePolicyManager policyManager =
+                (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+        if (policyManager.isProfileOwnerApp(getPackageName())) {
+            Toast.makeText(this, R.string.auto_freeze_list_wrong_profile, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String csv = getIntent().getStringExtra("list");
+        String[] list = (csv == null || csv.isEmpty()) ? new String[0] : csv.split(",");
+        LocalStorageManager.getInstance()
+                .setStringList(LocalStorageManager.PREF_AUTO_FREEZE_LIST_WORK_PROFILE, list);
+        Toast.makeText(this, getString(R.string.auto_freeze_list_set, list.length),
+                Toast.LENGTH_LONG).show();
+    }
+}
