@@ -475,9 +475,16 @@ public class DummyActivity extends Activity {
                     SettingsManager.getInstance().getAutoFreezeServiceEnabled() &&
                             LocalStorageManager.getInstance()
                                 .stringListContains(LocalStorageManager.PREF_AUTO_FREEZE_LIST_WORK_PROFILE, packageName));
-            if (getIntent().hasExtra("linkedPackages")) {
+            // Fork fix: hasExtra is not the right test. The producer in AppListFragment
+            // builds this with Collectors.joining(","), which yields "" for an app whose
+            // linked list is present but empty, and "".split(",") is a ONE element array
+            // holding the empty string. That phantom package name was then looked up in the
+            // auto freeze list and forwarded to the profile owner to unfreeze and launch.
+            // Same defect family as LocalStorageManager.getStringList.
+            String linked = getIntent().getStringExtra("linkedPackages");
+            if (linked != null && !linked.isEmpty()) {
                 // Multiple apps should be unfrozen here
-                String[] packages = getIntent().getStringExtra("linkedPackages").split(",");
+                String[] packages = linked.split(",");
                 boolean[] packagesShouldFreeze = new boolean[packages.length];
 
                 for (int i = 0; i < packages.length; i++) {

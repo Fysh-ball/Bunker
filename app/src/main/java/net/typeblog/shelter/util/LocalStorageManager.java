@@ -83,7 +83,23 @@ public class LocalStorageManager {
     }
 
     public String[] getStringList(String pref) {
-        return mPrefs.getString(pref, "").split(LIST_DIVIDER);
+        String value = mPrefs.getString(pref, "");
+        // Fork fix: "".split(",") returns a ONE element array holding the empty string, not an
+        // empty array. So an unset or cleared list used to read back as length 1, and every
+        // caller that tests "length == 0" to mean "nothing is configured" could never fire.
+        //
+        // Measured on a handset 2026-09-20 in a freshly provisioned work profile with no lists
+        // set at all: NetworkBlockService logged "blocking network for 1 app(s): []", which is
+        // routed.size() == 1 printing a single empty string, and went on to pin an always-on
+        // VPN in the profile for a list that was empty. BootReceiver's "length > 0" was
+        // likewise always true, so FreezeService was started in every profile Bunker owned
+        // whether or not anything was ever added to the freeze list.
+        //
+        // Six length tests depend on this across the app, so it is fixed here rather than at
+        // each call site: BootReceiver:43, NetworkBlockService:59, FreezeService:163/191/212
+        // and Utility:84.
+        if (value.isEmpty()) return new String[0];
+        return value.split(LIST_DIVIDER);
     }
 
     public void setStringList(String pref, String[] list) {
@@ -96,7 +112,15 @@ public class LocalStorageManager {
 
     public void appendStringList(String pref, String newItem) {
         String str = mPrefs.getString(pref, null);
-        if (str == null) {
+        // Fork fix: a list that was emptied is not the same as a list never set, and this
+        // only tested for never-set. setStringList persists an empty array through
+        // Utility.stringJoin, and String.join(",", new String[0]) is "", not null, so an
+        // emptied pref reads back as "" and fell into the else branch: ",pkg.a".
+        // getStringList then splits that into two entries, [""] and ["pkg.a"], and the
+        // phantom empty package name goes on to setPackagesSuspended and
+        // setApplicationHidden. Measured 2026-09-20: emptied list persists as [], append
+        // yields [,pkg.a], reads back as 2 entries. Same defect family as getStringList.
+        if (str == null || str.isEmpty()) {
             str = newItem;
         } else {
             str += LIST_DIVIDER + newItem;
