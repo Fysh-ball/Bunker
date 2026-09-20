@@ -84,7 +84,6 @@
     <string name="settings_dont_freeze_foreground_desc">NO suspendas aplicaciones en el fondo (con actividad visible) cuando bloquees la pantalla. Esto puede ser útil para aplicaciones como reproductores de música, pero vas a necesitar suspenderlas a través de \"Acceso directo a suspensión por lote\" más tarde.</string>
     <string name="settings_version">Versión</string>
     <string name="settings_source_code">Código fuente</string>
-    <string name="settings_translate">Traducir</string>
     <string name="settings_bug_report">Reporte de errores/ Seguimiento de problemas</string>
     <string name="shortcut_create_success">Acceso directo creado en tu lanzador de aplicaciones.</string>
     <string name="request_usage_stats">Bunker necesita el permiso <b> Estadísticas de uso</b> para hacer esto. Por favor habilita el permiso para <b>AMBAS</b> de las aplicaciones Bunker mostradas en la ventana siguiente a que presiones \"Ok\". No hacerlo causara que esta característica no funcione adecuadamente.</string>

@@ -7,7 +7,6 @@
     <string name="settings_about">關於</string>
     <string name="settings_version">版本</string>
     <string name="settings_source_code">源代碼</string>
-    <string name="settings_translate">翻譯</string>
     <string name="settings_bug_report">Bug 報告</string>
     <string name="device_admin_toast">您必須授予「裝置管理員」權限才能使 Bunker 正常工作。請重試。</string>
     <string name="provision_still_pending">我們正在爲您準備 Bunker 帳戶，請稍候……</string>

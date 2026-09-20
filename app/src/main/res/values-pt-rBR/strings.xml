@@ -80,7 +80,6 @@
     <string name="documents_ui">Abrir interface de Documentos</string>
     <string name="settings_block_contacts_searching">Bloquear a pesquisa em contatos</string>
     <string name="settings_block_contacts_searching_desc">Negar o acesso do perfil principal aos contatos no perfil de trabalho.</string>
-    <string name="settings_translate">Traduzir</string>
     <string name="settings_bug_report">Relatar as falhas / problemas</string>
     <string name="request_storage_manager">O Bunker precisa ter acesso a <b>Todos os arquivos</b> para poder usar a Transferência de arquivos. Por favor ative a permissão para <b>AMBOS</b> (Pessoal / Trabalho) apps do Bunker que aparecerão no diálogo após clicar no \"Ok\".</string>
     <string name="request_system_alert">O Bunker precisa <b>Exibir sobre outros apps</b> para que a Transferência de arquivos funcione corretamente. Por favor ative a permissão para <b>Ambos</b> (Pessoal / Trabalho) apps do Bunker que aparecerão no diálogo após clicar no \"Ok\". Esta permissão é usada para iniciar os serviços de Transferência de arquivos em segundo plano.</string>

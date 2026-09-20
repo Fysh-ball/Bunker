@@ -67,7 +67,6 @@
     <string name="settings_about">Tentang</string>
     <string name="settings_version">Versi</string>
     <string name="settings_source_code">Kode Sumber</string>
-    <string name="settings_translate">Terjemah</string>
     <string name="settings_bug_report">Laporan Masalah / Pelacak Masalah</string>
     <string name="provision_finished">Pengaturan tempat berlindung selesai. Sekarang memulai kembali Bunker. Jika Bunker tidak memulai secara otomatis, Anda dapat meluncurkannya lagi dari peluncur.</string>
     <string name="msg_device_unsupported">Izin ditolak atau Perangkat tidak didukung</string>

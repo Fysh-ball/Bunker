@@ -56,19 +56,14 @@
             android:summary="@string/settings_source_code_url" />
 
         <androidx.preference.Preference
-            android:key="settings_translate"
-            android:title="@string/settings_translate"
-            android:summary="@string/settings_translate_url" />
+            android:key="settings_upstream"
+            android:title="@string/settings_upstream"
+            android:summary="@string/settings_upstream_url" />
 
         <androidx.preference.Preference
             android:key="settings_bug_report"
             android:title="@string/settings_bug_report"
             android:summary="@string/settings_bug_report_url" />
-
-        <androidx.preference.Preference
-            android:key="settings_patreon"
-            android:title="@string/settings_patreon"
-            android:summary="@string/settings_patreon_url" />
 
     </androidx.preference.PreferenceCategory>
 
