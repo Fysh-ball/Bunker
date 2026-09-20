@@ -77,6 +77,9 @@ public class AppListFragment extends BaseFragment {
     // Packages allowed to interact across profiles
     private Set<String> mCrossProfilePackages = new HashSet<>();
     private Set<String> mNetworkBlockedPackages = new HashSet<>();
+    // Non-null when another VPN holds the work profile, naming it. Read with the app
+    // list so the context menu can say why the toggle will not work.
+    private String mVpnConflict = null;
 
     // Views
     private RecyclerView mList = null;
@@ -228,6 +231,7 @@ public class AppListFragment extends BaseFragment {
                         // just as true. Sharing one catch would hide whichever failed.
                         try {
                             mNetworkBlockedPackages.addAll(mService.getNetworkBlockedPackages());
+                            mVpnConflict = mService.getVpnConflict();
                         } catch (RemoteException | IllegalStateException e) {
                             Log.w(TAG, "could not read the network block list: " + e.getMessage());
                         }
@@ -340,6 +344,12 @@ public class AppListFragment extends BaseFragment {
             MenuItem blockNetwork = menu.add(Menu.NONE, MENU_ITEM_BLOCK_NETWORK, Menu.NONE, R.string.block_network);
             blockNetwork.setCheckable(true);
             blockNetwork.setChecked(mNetworkBlockedPackages.contains(mSelectedApp.getPackageName()));
+            // Leave it tappable when another VPN holds the profile. A greyed row with no
+            // explanation reads as a bug; tapping it says what is in the way, and turning
+            // a block OFF has to keep working so nobody gets stuck with a blocked app.
+            if (mVpnConflict != null && !blockNetwork.isChecked()) {
+                blockNetwork.setTitle(R.string.block_network_unavailable);
+            }
 
             menu.add(Menu.NONE, MENU_ITEM_CREATE_UNFREEZE_SHORTCUT, Menu.NONE, R.string.create_unfreeze_shortcut);
         } else {
@@ -450,6 +460,14 @@ public class AppListFragment extends BaseFragment {
             }
             case MENU_ITEM_BLOCK_NETWORK: {
                 boolean newState = !item.isChecked();
+                if (newState && mVpnConflict != null) {
+                    // Refuse rather than seize. Android allows one VPN per profile, so
+                    // turning this on would evict whatever the user is actually using.
+                    Toast.makeText(getContext(),
+                            getString(R.string.block_network_vpn_conflict, mVpnConflict),
+                            Toast.LENGTH_LONG).show();
+                    return true;
+                }
                 Set<String> updated = new HashSet<>(mNetworkBlockedPackages);
                 if (newState) {
                     updated.add(mSelectedApp.getPackageName());

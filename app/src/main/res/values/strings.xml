@@ -123,4 +123,6 @@
     <string name="block_network_list_wrong_profile">Network block list must be set in the work profile</string>
     <string name="block_network">Block network</string>
     <string name="block_network_failed">Could not change the network block list</string>
+    <string name="block_network_unavailable">Block network (needs the VPN slot)</string>
+    <string name="block_network_vpn_conflict">Android allows one VPN per profile, and %1$s is using it. Blocking an app\'s network needs that slot, so turn the other VPN off first.</string>
 </resources>

@@ -30,4 +30,5 @@ interface IShelterService {
     void setCrossProfilePackages(in List<String> packages);
     List<String> getNetworkBlockedPackages();
     void setNetworkBlockedPackages(in List<String> packages);
+    String getVpnConflict();
 }

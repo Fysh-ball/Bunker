@@ -315,6 +315,15 @@ public class ShelterService extends Service {
                     packages.toArray(new String[0]));
             NetworkBlockService.apply(ShelterService.this);
         }
+
+        // Null when the profile's VPN slot is free or already ours. The main profile UI
+        // cannot work this out for itself: it can only see its own profile's networks,
+        // and the always-on setting belongs to the profile owner over here.
+        @Override
+        public String getVpnConflict() throws RemoteException {
+            if (!mIsProfileOwner) return null;
+            return NetworkBlockService.findConflictingVpn(ShelterService.this);
+        }
     };
 
     @Override

@@ -5,6 +5,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
@@ -41,6 +44,9 @@ public class NetworkBlockService extends VpnService {
     private static final String ADDRESS_V6 = "fd00:6275:6e6b:6572::1";
 
     private ParcelFileDescriptor mInterface = null;
+    // Static because findConflictingVpn is also called from the UI to decide whether
+    // to offer the toggle at all, and that caller has no instance to ask.
+    private static volatile boolean sInterfaceUp = false;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -55,6 +61,17 @@ public class NetworkBlockService extends VpnService {
             // sitting in the profile, and release always-on so the slot is free for a
             // real VPN the user may want.
             setAlwaysOn(false);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        // Android allows exactly one VPN per profile, and setting always-on would evict
+        // whatever holds the slot. Check BEFORE seizing it. Taking a working Tailscale or
+        // Mullvad connection away from someone because they ticked a checkbox in an app
+        // list is not a trade the user agreed to.
+        String conflict = findConflictingVpn();
+        if (conflict != null) {
+            Log.w(TAG, "standing down: " + conflict + " holds the VPN slot for this profile");
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -107,6 +124,7 @@ public class NetworkBlockService extends VpnService {
         }
 
         mInterface = builder.establish();
+        sInterfaceUp = mInterface != null;
         if (mInterface == null) {
             // establish() returns null when consent is missing or the profile already
             // has another VPN. Both are real states, neither is an exception.
@@ -116,6 +134,38 @@ public class NetworkBlockService extends VpnService {
         }
 
         Log.i(TAG, "blocking network for " + routed.size() + " app(s): " + routed);
+    }
+
+    // Returns a description of the VPN already holding this profile, or null if the slot
+    // is free or already ours. Two independent readings, because they catch different
+    // states: always-on names a VPN that is pinned but may not be up yet, and an active
+    // VPN transport catches one the user started by hand with no always-on set.
+    public static String findConflictingVpn(Context context) {
+        DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+        if (dpm != null && dpm.isProfileOwnerApp(context.getPackageName())) {
+            ComponentName admin = new ComponentName(context, ShelterDeviceAdminReceiver.class);
+            String pinned = dpm.getAlwaysOnVpnPackage(admin);
+            if (pinned != null && !pinned.equals(context.getPackageName())) {
+                return pinned;
+            }
+        }
+
+        ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
+        if (cm == null) return null;
+        for (Network network : cm.getAllNetworks()) {
+            NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+            if (caps == null) continue;
+            if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;
+            // Our own interface also reports TRANSPORT_VPN, so a running Bunker would
+            // otherwise read as its own conflict and refuse to ever update its list.
+            if (sInterfaceUp) continue;
+            return "another VPN";
+        }
+        return null;
+    }
+
+    private String findConflictingVpn() {
+        return findConflictingVpn(this);
     }
 
     private void setAlwaysOn(boolean enabled) {
@@ -141,6 +191,7 @@ public class NetworkBlockService extends VpnService {
             Log.w(TAG, "closing the tun interface failed: " + e.getMessage());
         }
         mInterface = null;
+        sInterfaceUp = false;
     }
 
     @Override
