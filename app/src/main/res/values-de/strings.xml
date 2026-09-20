@@ -2,7 +2,7 @@
 <resources>
     <string name="first_run_alert_cancel">Beenden</string>
     <string name="first_run_alert_continue">Fortsetzen</string>
-    <string name="first_run_alert">Sie sind dabei, Bunker (dt. \"Bunker\") zu installieren. 
+    <string name="first_run_alert">Sie sind dabei, Bunker zu installieren. 
 \n 
 \nDiese Anwendung verwendet die Android-Funktion <b>Arbeitsprofil</b>, um Apps vom verwendeten Hauptsystem zu isolieren. Wenn sie ein Hersteller-/Custom-ROM verwenden, das nicht standardkonform ist (z. B. MIUI), sollten Sie die Installation <b>ABBRECHEN</b> und diese Anwendung <b>NICHT</b> benutzen. 
 \n 
