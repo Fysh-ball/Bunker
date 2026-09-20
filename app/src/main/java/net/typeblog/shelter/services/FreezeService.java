@@ -19,14 +19,20 @@ import androidx.annotation.Nullable;
 import net.typeblog.shelter.R;
 import net.typeblog.shelter.receivers.ShelterDeviceAdminReceiver;
 import net.typeblog.shelter.ui.DummyActivity;
+import net.typeblog.shelter.util.LocalStorageManager;
 import net.typeblog.shelter.util.SettingsManager;
 import net.typeblog.shelter.util.Utility;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 // This service simply registers a screen-off listener that will be called
 // when the user locks the screen. When this happens, this service
@@ -63,6 +69,17 @@ public class FreezeService extends Service {
             // for "skipping foreground apps"
             // No app is foreground after the screen is locked.
             mScreenLockTime = new Date().getTime();
+
+            // Fork change: freeze the managed list NOW, not on the delayed alarm below.
+            // That alarm is AlarmManager.set(), which is inexact, and the device starts
+            // dropping toward idle the moment the screen goes off, so the system defers it.
+            // Measured: with the delay set to 0 the managed apps were still awake 20s after
+            // screen-off on one run and asleep by 31s on the next. "Asleep while the screen
+            // is off" cannot be built on an alarm the system is free to postpone.
+            //
+            // The alarm still guards upstream's sAppToFreeze list, where the delay is wanted:
+            // it exists so unlocking again quickly cancels the freeze of apps you just used.
+            freezeManagedApps();
             if (SettingsManager.getInstance().getSkipForegroundEnabled() &&
                     Utility.checkUsageStatsPermission(FreezeService.this)) {
                 UsageStatsManager usm = getSystemService(UsageStatsManager.class);
@@ -74,16 +91,21 @@ public class FreezeService extends Service {
             mAlarmManager.set(AlarmManager.RTC_WAKEUP,
                     System.currentTimeMillis() + ((long) SettingsManager.getInstance().getAutoFreezeDelay()) * 1000,
                     null, mFreezeWork, null);
-            registerReceiver(mUnlockReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
         }
     };
 
-    // The receiver of the screen-on event
-    // Cancels the freeze job if the designated delay has not passed
-    private BroadcastReceiver mUnlockReceiver = new BroadcastReceiver() {
+    // The receiver of the screen-on event.
+    //
+    // Upstream registered this only for the length of the freeze delay, purely to cancel a
+    // pending freeze. In this fork it is registered for the lifetime of the service and also
+    // WAKES the managed list, which is the half upstream does not have: apps are asleep only
+    // while the screen is off, and are all back in the launcher by the time the user is
+    // looking at it.
+    private BroadcastReceiver mWakeReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             mAlarmManager.cancel(mFreezeWork);
+            wakeManagedApps();
         }
     };
 
@@ -99,11 +121,11 @@ public class FreezeService extends Service {
     // Delayed work
     private AlarmManager mAlarmManager;
 
+    // Serialises the managed wake/freeze passes off the main thread.
+    private final ExecutorService mWorker = Executors.newSingleThreadExecutor();
+
     private AlarmManager.OnAlarmListener mFreezeWork = () -> {
         synchronized (FreezeService.class) {
-            // Cancel the unlock receiver first - the delay has passed if this work is executed
-            unregisterReceiver(mUnlockReceiver);
-
             if (sAppToFreeze.size() > 0) {
                 DevicePolicyManager dpm = getSystemService(DevicePolicyManager.class);
                 ComponentName adminComponent = new ComponentName(FreezeService.this, ShelterDeviceAdminReceiver.class);
@@ -122,9 +144,98 @@ public class FreezeService extends Service {
                 }
                 sAppToFreeze.clear();
             }
-            stopSelf();
+
+            // Fork change: upstream stopped here, because the service existed only to freeze
+            // what the user had launched. This fork must stay alive to catch the next
+            // screen-on, so it only stops when there is nothing left to manage.
+            if (getManagedList().length == 0) {
+                stopSelf();
+            }
         }
     };
+
+    private String[] getManagedList() {
+        return LocalStorageManager.getInstance()
+                .getStringList(LocalStorageManager.PREF_MANAGED_FREEZE_LIST);
+    }
+
+    private DevicePolicyManager dpm() {
+        return getSystemService(DevicePolicyManager.class);
+    }
+
+    private ComponentName admin() {
+        return new ComponentName(this, ShelterDeviceAdminReceiver.class);
+    }
+
+    // Everything managed was hidden before this fork learned to suspend. setApplicationHidden
+    // is the only thing that can undo that, and the normal wake path no longer calls it for
+    // the suspended majority, so without this pass those apps would stay invisible forever.
+    // One shot, guarded by a stored flag.
+    private void migrateOffHideAll() {
+        LocalStorageManager storage = LocalStorageManager.getInstance();
+        if (storage.getBoolean(LocalStorageManager.PREF_MANAGED_UNHIDE_DONE)) return;
+
+        String[] list = getManagedList();
+        if (list.length == 0) return;
+
+        for (String app : list) {
+            dpm().setApplicationHidden(admin(), app, false);
+        }
+        storage.setBoolean(LocalStorageManager.PREF_MANAGED_UNHIDE_DONE, true);
+    }
+
+    // Two mechanisms, because they differ in exactly one way that matters to the user.
+    //
+    // setApplicationHidden makes the app look uninstalled, so the launcher drops its icon and
+    // One UI forgets which folder it was in. On wake it returns as a brand new app, loose.
+    //
+    // setPackagesSuspended leaves the app installed and visible, just greyed and unlaunchable,
+    // so the launcher is never told anything went away and the folder survives. It also takes
+    // the whole array in ONE binder call rather than one per app.
+    //
+    // So: suspend by default, and hide only the packages the user explicitly listed as ones
+    // that should vanish entirely. Both stop the app running, which is the privacy half.
+    private void setManagedHidden(boolean hidden) {
+        String[] list = getManagedList();
+        if (list.length == 0) return;
+
+        LocalStorageManager storage = LocalStorageManager.getInstance();
+        if (storage.getBoolean(LocalStorageManager.PREF_MANAGED_FROZEN) == hidden) {
+            // Already in the requested state, so every call below would be a no-op.
+            return;
+        }
+
+        Set<String> toHide = new HashSet<>(Arrays.asList(
+                storage.getStringList(LocalStorageManager.PREF_MANAGED_HIDE_LIST)));
+
+        List<String> toSuspend = new ArrayList<>(list.length);
+        for (String app : list) {
+            // Only ever touch packages that are actually managed, so a stale hide list cannot
+            // reach outside the set the user signed up for.
+            if (!toHide.contains(app)) toSuspend.add(app);
+        }
+
+        if (!toSuspend.isEmpty()) {
+            dpm().setPackagesSuspended(admin(), toSuspend.toArray(new String[0]), hidden);
+        }
+        for (String app : list) {
+            if (toHide.contains(app)) dpm().setApplicationHidden(admin(), app, hidden);
+        }
+
+        storage.setBoolean(LocalStorageManager.PREF_MANAGED_FROZEN, hidden);
+    }
+
+    // Both entry points are on the main thread: onCreate, and a broadcast receiver whose
+    // onReceive has a hard time budget. Walking the managed list is one binder call per app,
+    // so doing it inline is an ANR at any realistic list size. Serialise it onto one worker
+    // instead, which also keeps a wake and a freeze from interleaving.
+    private void wakeManagedApps() {
+        mWorker.execute(() -> setManagedHidden(false));
+    }
+
+    private void freezeManagedApps() {
+        mWorker.execute(() -> setManagedHidden(true));
+    }
 
     @Override
     public void onCreate() {
@@ -132,14 +243,38 @@ public class FreezeService extends Service {
         mAlarmManager = getSystemService(AlarmManager.class);
         // This is the only thing that we do
         registerReceiver(mLockReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        registerReceiver(mWakeReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
         // Use foreground notification to keep this service alive until screen is locked
         setForeground();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        // The service can be started while the screen is already on: at boot, or right after
+        // the managed list is first applied. Nothing would deliver ACTION_SCREEN_ON in that
+        // case, so wake here rather than leaving the apps hidden until the next screen cycle.
+        //
+        // This belongs in onStartCommand, NOT onCreate. onCreate runs once per process, so an
+        // already-running service swallows the start that was meant to apply a freshly written
+        // list. Measured: startForegroundService on a live service bumped lastStartId to 2 and
+        // left all 57 apps hidden.
+        if (Utility.isScreenOn(this)) {
+            // Ordered on the one worker: unhide the old state first, then apply the new one.
+            // Both are inside the screen-on branch because the migration UNHIDES, and doing
+            // that while the phone is locked would expose the apps it is meant to put away.
+            mWorker.execute(this::migrateOffHideAll);
+            wakeManagedApps();
+        }
+
+        return super.onStartCommand(intent, flags, startId);
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
         unregisterReceiver(mLockReceiver);
+        unregisterReceiver(mWakeReceiver);
+        mWorker.shutdown();
     }
 
     @Nullable

@@ -23,6 +23,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.os.PowerManager;
 import android.os.Environment;
 import android.os.UserManager;
 import android.provider.MediaStore;
@@ -51,6 +52,13 @@ import java.util.List;
 import java.util.Optional;
 
 public class Utility {
+    // Fork addition: FreezeService can be started while the screen is already on, and must
+    // then wake its managed apps without waiting for a screen-on broadcast that will not come.
+    public static boolean isScreenOn(Context context) {
+        PowerManager pm = context.getSystemService(PowerManager.class);
+        return pm != null && pm.isInteractive();
+    }
+
     // Determine if the current app is the owner of the current profile
     // TODO: Replace all occurrences of duplicated code to call this function instead
     public static boolean isProfileOwner(Context context) {

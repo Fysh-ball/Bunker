@@ -566,7 +566,15 @@ public class DummyActivity extends Activity {
                         new ComponentName(this, ShelterDeviceAdminReceiver.class),
                         pkg, true);
             }
-            stopService(new Intent(this, FreezeService.class)); // Stop the auto-freeze service
+            // Fork change: upstream stopped the auto-freeze service here, since freezing was
+            // the end of the job. This fork keeps it running, because it is also what wakes
+            // these apps again on the next screen-on. Remember the list on the profile side
+            // so the service can do that without asking the main profile each time.
+            LocalStorageManager.getInstance()
+                    .setStringList(LocalStorageManager.PREF_MANAGED_FREEZE_LIST, list);
+            LocalStorageManager.getInstance()
+                    .setBoolean(LocalStorageManager.PREF_MANAGED_FROZEN, true);
+            startForegroundService(new Intent(this, FreezeService.class));
             Toast.makeText(this, R.string.freeze_all_success, Toast.LENGTH_SHORT).show();
             finish();
         } else {

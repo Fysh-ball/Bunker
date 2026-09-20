@@ -26,6 +26,8 @@ import net.typeblog.shelter.util.LocalStorageManager;
 public class ShellConfigActivity extends Activity {
     // Extra "list": comma separated package names. An empty string clears the list.
     public static final String SET_AUTO_FREEZE_LIST = "net.typeblog.shelter.action.SET_AUTO_FREEZE_LIST";
+    // Extra "list": comma separated package names. An empty string clears the list.
+    public static final String SET_HIDE_LIST = "net.typeblog.shelter.action.SET_HIDE_LIST";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,9 +35,29 @@ public class ShellConfigActivity extends Activity {
 
         if (SET_AUTO_FREEZE_LIST.equals(getIntent().getAction())) {
             setAutoFreezeList();
+        } else if (SET_HIDE_LIST.equals(getIntent().getAction())) {
+            setHideList();
         }
 
         finish();
+    }
+
+    // The mirror image of setAutoFreezeList: this list is read by FreezeService, which runs
+    // in the work profile, so it must be written there. Launch with "am start --user 11".
+    private void setHideList() {
+        DevicePolicyManager policyManager =
+                (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+        if (!policyManager.isProfileOwnerApp(getPackageName())) {
+            Toast.makeText(this, R.string.hide_list_wrong_profile, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String csv = getIntent().getStringExtra("list");
+        String[] list = (csv == null || csv.isEmpty()) ? new String[0] : csv.split(",");
+        LocalStorageManager.getInstance()
+                .setStringList(LocalStorageManager.PREF_MANAGED_HIDE_LIST, list);
+        Toast.makeText(this, getString(R.string.hide_list_set, list.length),
+                Toast.LENGTH_LONG).show();
     }
 
     private void setAutoFreezeList() {
