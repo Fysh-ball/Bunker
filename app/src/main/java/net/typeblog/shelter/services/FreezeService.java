@@ -13,6 +13,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.IBinder;
+import android.util.Log;
 
 import androidx.annotation.Nullable;
 
@@ -39,6 +40,11 @@ import java.util.concurrent.Executors;
 // will freeze all the apps that the user launched through Unfreeze & Launch
 // during the last session.
 public class FreezeService extends Service {
+    private static final String TAG = "FreezeService";
+    // Set when the service finds itself outside the work profile and gives up in
+    // onCreate. onDestroy has to know, or it unregisters receivers that were never
+    // registered and throws on the way out.
+    private boolean mStoodDown = false;
     // Use a static variable and static methods to store the current list to be frozen
     // We don't need to run this service in another process, so the static context should
     // be sufficient for this. DummyActivity will use these static methods to add more apps
@@ -254,6 +260,30 @@ public class FreezeService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+
+        // Fork fix: this service acts only through dpm.setPackagesSuspended(), for the bulk
+        // of the list, and dpm.setApplicationHidden(), for the explicit hide list. Both are
+        // profile-owner only, so it has no work at all in the main profile. Started
+        // there it used to reach startForeground() and die: the systemExempted foreground
+        // service type demands SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM or android:activate_vpn,
+        // and the main profile holds none of them, while the work profile holds activate_vpn
+        // through the always-on VPN consent. The SecurityException killed the process in the
+        // middle of the setup wizard. Stand down rather than ask for a slot we cannot have.
+        // Measured on a handset 2026-09-20, Android 16 / SDK 36.
+        //
+        // This guard is defence in depth, NOT a licence to start the service here. It cannot
+        // satisfy the startForegroundService() contract: there is no foreground type this
+        // process may claim outside the work profile, so a caller that used
+        // startForegroundService() still gets the process killed, now with
+        // ForegroundServiceDidNotStartInTimeException. BootReceiver is the caller that used
+        // to do this and it now checks ownership itself. Keep it that way.
+        if (!dpm().isProfileOwnerApp(getPackageName())) {
+            Log.w(TAG, "not the profile owner in this user, standing down");
+            mStoodDown = true;
+            stopSelf();
+            return;
+        }
+
         mAlarmManager = getSystemService(AlarmManager.class);
         // This is the only thing that we do
         registerReceiver(mLockReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
@@ -266,6 +296,11 @@ public class FreezeService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // onCreate gave up: there is nothing here to start, and nothing to restart later.
+        if (mStoodDown) {
+            return START_NOT_STICKY;
+        }
+
         // The service can be started while the screen is already on: at boot, or right after
         // the managed list is first applied. Nothing would deliver ACTION_SCREEN_ON in that
         // case, so wake here rather than leaving the apps hidden until the next screen cycle.
@@ -288,6 +323,10 @@ public class FreezeService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        if (mStoodDown) {
+            // Nothing was ever registered, and unregisterReceiver throws on an unknown one.
+            return;
+        }
         unregisterReceiver(mLockReceiver);
         unregisterReceiver(mWakeReceiver);
         mWorker.shutdown();
@@ -312,13 +351,26 @@ public class FreezeService extends Service {
         Intent intentFreeze = new Intent(DummyActivity.PUBLIC_FREEZE_ALL);
         // The intent for the shortcut lives in the main profile, while this
         // service runs in the work profile.
-        Utility.transferIntentToProfileUnsigned(this, intentFreeze);
-        notification.actions = new Notification.Action[] {
-                new Notification.Action.Builder(
-                        null, getString(R.string.service_auto_freeze_now),
-                        PendingIntent.getActivity(this, 0, intentFreeze, PendingIntent.FLAG_IMMUTABLE)
-                ).build()
-        };
+        //
+        // Fork fix: the action is a CONVENIENCE and must never be able to take the service
+        // down. transferIntentToProfileUnsigned throws when nothing in the other profile
+        // resolves the intent, which is the normal state while a profile is still being
+        // provisioned and the permanent state when there is no profile at all. Thrown out of
+        // onCreate it kills the process, so freezing and waking stop working because the
+        // button beside them could not be drawn. Verified on a handset 2026-09-20: two fatal
+        // crashes during Bunker's own setup wizard, both from exactly this line.
+        try {
+            Utility.transferIntentToProfileUnsigned(this, intentFreeze);
+            notification.actions = new Notification.Action[] {
+                    new Notification.Action.Builder(
+                            null, getString(R.string.service_auto_freeze_now),
+                            PendingIntent.getActivity(this, 0, intentFreeze, PendingIntent.FLAG_IMMUTABLE)
+                    ).build()
+            };
+        } catch (IllegalStateException e) {
+            Log.w(TAG, "freeze-all notification action omitted, no counterpart in the other "
+                    + "profile: " + e.getMessage());
+        }
 
         // Show the notification and begin foreground operation
         startForeground(NOTIFICATION_ID, notification);
