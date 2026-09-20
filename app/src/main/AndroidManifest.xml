@@ -23,6 +23,15 @@
     <uses-permission android:name="android.permission.NFC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Fork addition: findConflictingVpn() calls ConnectivityManager.getAllNetworks()
+         to spot a VPN the user started by hand, which no DevicePolicyManager reading can
+         see. That call enforces ACCESS_NETWORK_STATE, and without it the SecurityException
+         is fatal in two places: NetworkBlockService.onStartCommand, which killed the
+         process twice during provisioning, and ShelterService.getVpnConflict, which throws
+         it across the AIDL binder into the app list. Normal permission, granted at install.
+         Measured on a handset 2026-09-20, Android 16 / SDK 36. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- For querying apps on Android R and later -->
     <queries>
         <intent>

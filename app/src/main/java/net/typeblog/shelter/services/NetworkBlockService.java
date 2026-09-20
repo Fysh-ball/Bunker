@@ -158,16 +158,28 @@ public class NetworkBlockService extends VpnService {
 
         ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
         if (cm == null) return null;
-        for (Network network : cm.getAllNetworks()) {
-            NetworkCapabilities caps = cm.getNetworkCapabilities(network);
-            if (caps == null) continue;
-            if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;
-            // Our own interface also reports TRANSPORT_VPN, so a running Bunker would
-            // otherwise read as its own conflict and refuse to ever update its list.
-            if (sInterfaceUp) continue;
-            return "another VPN";
-        }
-        return null;
+
+        // Fork fix: ask which network THIS app is on, not which networks exist on the device.
+        // getAllNetworks() is not profile scoped. Measured on a handset 2026-09-20: Bunker in
+        // work profile user 12 enumerated tun0 with OwnerUid 10484, which is Tailscale running
+        // in the PERSONAL profile, and stood down against it. A VPN in another profile occupies
+        // that profile's slot, not ours, and setting always-on here cannot evict it, so it was
+        // never a conflict. The unscoped scan made the whole network block feature permanently
+        // unreachable for anyone who runs a VPN in their personal profile, which is the common
+        // case and was the reason this stood down on every single start.
+        //
+        // getActiveNetwork() answers the question the decision actually turns on: is OUR
+        // traffic already inside a VPN. It needs no privileged permission, unlike the owner uid
+        // on NetworkCapabilities, which reads back as INVALID_UID for an ordinary app and so
+        // cannot be used to filter the scan by profile.
+        Network active = cm.getActiveNetwork();
+        if (active == null) return null;
+        NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+        if (caps == null || !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return null;
+        // Our own interface also reports TRANSPORT_VPN, so a running Bunker would
+        // otherwise read as its own conflict and refuse to ever update its list.
+        if (sInterfaceUp) return null;
+        return "another VPN";
     }
 
     private String findConflictingVpn() {
