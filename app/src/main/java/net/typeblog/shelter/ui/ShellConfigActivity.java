@@ -48,7 +48,9 @@ public class ShellConfigActivity extends Activity {
     }
 
     // The mirror image of setAutoFreezeList: this list is read by FreezeService, which runs
-    // in the work profile, so it must be written there. Launch with "am start --user 11".
+    // in the work profile, so it must be written there. Launch with
+    // "am start --user <profile>", where the id comes from "pm list users". It is NOT
+    // fixed: rebuilding the profile on 2026-09-20 moved it from 11 to 12, then to 13.
     private void setHideList() {
         DevicePolicyManager policyManager =
                 (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
@@ -67,7 +69,7 @@ public class ShellConfigActivity extends Activity {
 
     // Same profile as the hide list and for the same reason: NetworkBlockService runs
     // in the work profile, so the list has to be written there. Launch with
-    // "am start --user 11".
+    // "am start --user <profile>", with the id read from "pm list users", never assumed.
     private void setBlockNetworkList() {
         DevicePolicyManager policyManager =
                 (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
