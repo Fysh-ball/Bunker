@@ -148,6 +148,12 @@ public class NetworkBlockService extends VpnService {
             if (pinned != null && !pinned.equals(context.getPackageName())) {
                 return pinned;
             }
+            // The slot is already pinned to us. Nothing else can be holding it, and the
+            // network scan below would misread our own half-torn-down interface as a
+            // rival: our process can be killed and restarted with sInterfaceUp back to
+            // false while the kernel still shows the VPN network. Without this, a
+            // restart would stand down forever against itself.
+            if (pinned != null) return null;
         }
 
         ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
