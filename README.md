@@ -1,81 +1,95 @@
 # Bunker
 
-Bunker is a fork of [Shelter](https://gitea.angry.im/PeterCxy/Shelter) by PeterCxy,
-modified in 2026. It is GPL-3.0, the same license as upstream.
+Bunker turns Android's work profile into a privacy tool rather than a filing
+cabinet. Apps you do not trust go in, and while they are in there you decide
+what they may run, what they may see and, soon, whether they get a network at
+all.
 
-Changes from upstream:
+It is a fork of [Shelter](https://gitea.angry.im/PeterCxy/Shelter) by PeterCxy,
+GPL-3.0 like its parent.
 
-- Managed apps sleep when the screen goes off and wake when the phone is unlocked,
-  rather than staying frozen until unfrozen by hand.
-- Sleeping suspends apps instead of hiding them, so the launcher is never told the
-  app went away and folder placement survives. Packages named in the hide list still
-  disappear completely.
-- A configuration entry point that adb can drive, for setting the auto freeze list
-  without long-pressing every app.
-- Signed with a different key, so it will not upgrade or be upgraded by upstream builds.
+## Who maintains this
 
-The original upstream README follows.
+Bunker is maintained by Fysh-ball. Contact: bunker@fysh.site, or open an issue.
 
----
+Shelter has been in declared maintenance mode for a while: one commit in 2026
+and none in 2025, and its README says plainly that the author does not intend to
+add much, because the work profile API is a fixed surface. That is an honest and
+reasonable position for a container.
 
-Shelter
-===
+Bunker starts from a different premise. Setting up a work profile makes your app
+the **profile owner**, and a profile owner can do a great deal more than hold
+apps: pin permissions so an app cannot ask its way past them, force an always-on
+VPN that apps cannot escape, disable the camera or screenshots for everything
+inside. Almost none of that is exposed by any work-profile app today. That is
+the gap Bunker is for.
 
-Shelter is a Free and Open-Source (FOSS) app that leverages the "Work Profile" feature of Android to provide an isolated space that you can install or clone apps into.
+No root, no Shizuku, no privileged permissions, no proprietary dependency, and
+no telemetry of any kind.
 
-Downloads
-===
+## What is different from Shelter today
 
-- [F-Droid](https://f-droid.org/app/net.typeblog.shelter) (Signed by F-Droid)
-- Custom F-Droid Repository (Signed by PeterCxy, contains latest development versions):
-  - [Click here](fdroidrepos://fdroid.typeblog.net/repo/?fingerprint=1A7E446C491C80BC2F83844A26387887990F97F2F379AE7B109679FEAE3DBC8C) to add from your phone
-  - Or scan the following QR-code:  
-  ![](fdroid_custom_repo.png)
-  - Or setup manually:
-    - Url: https://fdroid.typeblog.net/repo
-    - Fingerprint: `1A 7E 44 6C 49 1C 80 BC 2F 83 84 4A 26 38 78 87 99 0F 97 F2 F3 79 AE 7B 10 96 79 FE AE 3D BC 8C`
+- **Managed apps sleep with the screen.** They suspend when the screen goes off
+  and come back when you unlock, not when the screen merely lights up for a
+  notification. Upstream freezes only what you launched, and leaves it frozen
+  until you unfreeze it by hand.
+- **Sleeping keeps the icon.** Suspension leaves the app installed and visible
+  but greyed and unlaunchable, so your launcher is never told the app went away
+  and folder placement survives. Apps named in the hide list still disappear
+  completely, for the ones whose presence on screen is itself the problem.
+- **The lists can be set from adb**, because marking 57 apps by hand is 57 long
+  presses.
+- **Different application id and signing key**, so Bunker and Shelter can be
+  installed side by side and neither will try to update the other.
 
-You cannot switch between versions listed above that have different signature without uninstalling Shelter first.
+[ROADMAP.md](ROADMAP.md) has what comes next and, more usefully, what has been
+verified against the SDK versus what still has to be measured on a handset.
 
-Features
-===
+## Installing
 
-- Installing apps inside a work profile for isolation
-- "Freeze" apps inside the work profile to prevent them from running or being woken up when you are not actively using them
-- Installing two copies of the same app on the same device
+Bunker will be submitted to F-Droid. Until it is listed, take the APK from the
+releases page.
 
-Discussion & Support
-===
+You cannot switch between builds signed with different keys without
+uninstalling first, and uninstalling Bunker means losing the work profile and
+everything in it.
 
-- [Mailing List](https://lists.sr.ht/~petercxy/shelter)
-- Matrix Chat Room: #shelter:neo.angry.im
+## Building
 
-__The GitHub Issue list and pull requests are not checked regularly. Please use the mailing list instead.__
+    ./gradlew assembleDebug
 
-Caveats & Known Issues
-===
+A release build needs signing details in `local.properties`, which is
+gitignored and must stay that way:
 
-- Some caveats and known issues are discussed during the setup process of Shelter. __Please read through text in the setup wizard carefully__.
-- Shelter is only as safe as the Work Profile implementation of the Android OS you are using. For details, see <https://support.google.com/work/android/answer/6191949?hl=en>
+    KEYSTORE_PATH=/path/to/your.jks
+    KEYSTORE_PASSWORD=...
+    KEY_ALIAS=...
+    KEY_PASSWORD=...
 
-State of the Project, Feature Requests, etc.
-===
+The Java package is still `net.typeblog.shelter` even though the application id
+is `site.fysh.bunker`. That is deliberate: the package is a class namespace, not
+an identity, and keeping it means upstream fixes still rebase cleanly.
 
-Since Shelter simply makes use of the Work Profile APIs exposed by Android, there is a limited set of features that are possible to implement via the app. As we do not intend on leveraging (or "abusing") adb privileges, the features of Shelter can only be a strict subset of the exposed, unprivileged APIs.
+## Caveats
 
-As a result, we do not intend on adding a lot of new features to Shelter going forward, unless there is to be big changes in the capabilities of work profile APIs. Shelter is currently in an effective **maintenance mode**. Nevertheless, the author is still committed to regularly **adapting Shelter to all new Android versions as soon as possible after they are released** -- this includes upgrading the target SDK level, adapting to any new features or restrictions introduced by the new Android version, updating all dependencies, and so on. The author still relies on Shelter for his daily life, so Shelter will **not** become abandonware in the forseeable future.
+- Bunker is only as strong as your Android version's work profile
+  implementation. If you run a vendor ROM that plays loose with it, that is the
+  ceiling, not this app. See Google's
+  [work profile notes](https://support.google.com/work/android/answer/6191949).
+- Read the setup wizard text. It is not boilerplate.
+- To uninstall, delete the work profile in Settings first, then uninstall the
+  app.
 
-Contributing
-===
+## Credit
 
-- [Weblate](https://weblate.typeblog.net/projects/shelter/shelter/) for contributing translations
-- Sponsor me on [Patreon](https://www.patreon.com/PeterCxy)
+Shelter is PeterCxy's work and most of this codebase is still his. If you find
+Bunker useful, [his Patreon](https://www.patreon.com/PeterCxy) is the right
+place to say so; this fork takes no money.
 
-<a href="http://weblate.typeblog.net/engage/shelter/?utm_source=widget">
-  <img src="http://weblate.typeblog.net/widgets/shelter/-/shelter/multi-auto.svg" alt="Translation status" />
-</a>
+Translations came with the fork and are credited to Shelter's translators on
+[Weblate](https://weblate.typeblog.net/projects/shelter/shelter/).
 
-Uninstalling
-===
+## License
 
-To uninstall Shelter, please delete the work profile first in Settings -> Accounts, and then uninstall the Shelter app normally.
+GPL-3.0, inherited from Shelter. Modified by Fysh-ball in 2026. See
+[LICENSE](LICENSE).

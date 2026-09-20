@@ -1,11 +1,17 @@
-Bunker is a Free and Open-Source (FOSS) app that leverages the "Work Profile" feature of Android to provide an isolated space that you can install or clone apps into.
+Bunker turns Android's work profile into a privacy tool rather than a filing cabinet. Apps you do not trust go in, and while they are in there you decide what they may run and what they may see.
 
-For a full description, please read <https://cgit.typeblog.net/Shelter/about/> from the Git repository of Shelter. A summary is provided below.
+Setting up a work profile makes the app that did it the profile owner, which carries far more power than simply holding apps apart. Bunker exists to put that power in your hands instead of leaving it unused.
 
-The main use-cases of Bunker include:
+What it does today:
 
-- Installing apps inside a work profile for isolation
-- "Freeze" apps inside the work profile to prevent them from running or being woken up when you are not actively using them
-- Installing two copies of the same app on the same device
+- Isolates apps inside a work profile, or runs a second copy of an app you already have
+- Sleeps managed apps when the screen goes off and wakes them when you unlock, so nothing in the profile runs while your phone is in your pocket
+- Sleeps apps by suspending rather than hiding them, so your launcher keeps the icon and your folders stay as you arranged them
+- Hides chosen apps completely, for the ones whose presence on screen is itself the problem
+- Blocks the work profile from being searched for contacts by the rest of the phone
 
-Note that Bunker depends on the Work Profile feature of the Android system, so any bugs related to Work Profiles in the Android-derived system you are using will affect Bunker. In addition, Bunker can only be as secure as the Work Profile implementation.
+No root. No Shizuku. No privileged permissions. No proprietary dependencies. No analytics, no crash reporting, and no network connections of its own.
+
+Bunker is a fork of Shelter by PeterCxy, under the same GPL-3.0 license, and most of this code is still his work.
+
+Note that Bunker depends on the work profile feature of Android, so any work profile bug in the system you are running affects Bunker too, and Bunker can only be as secure as that implementation.

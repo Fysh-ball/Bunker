@@ -1,1 +1,1 @@
-Isolate and run multiple instances of apps using Work Profiles
+Isolate apps in a work profile and control what they may run and see
