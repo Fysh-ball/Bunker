@@ -25,9 +25,9 @@ import net.typeblog.shelter.util.LocalStorageManager;
 // contents of either profile.
 public class ShellConfigActivity extends Activity {
     // Extra "list": comma separated package names. An empty string clears the list.
-    public static final String SET_AUTO_FREEZE_LIST = "net.typeblog.shelter.action.SET_AUTO_FREEZE_LIST";
+    public static final String SET_AUTO_FREEZE_LIST = "site.fysh.bunker.action.SET_AUTO_FREEZE_LIST";
     // Extra "list": comma separated package names. An empty string clears the list.
-    public static final String SET_HIDE_LIST = "net.typeblog.shelter.action.SET_HIDE_LIST";
+    public static final String SET_HIDE_LIST = "site.fysh.bunker.action.SET_HIDE_LIST";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

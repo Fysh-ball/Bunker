@@ -37,8 +37,8 @@ public class SetupWizardActivity extends AppCompatActivity {
     // finished by the system, but the Shelter inside the profile has never been brought up
     // due to the user having not clicked on the notification yet (on Android 7 or lower).
     // TODO: When we remove support for Android 7, get rid of all of these nonsense :)
-    public static final String ACTION_RESUME_SETUP = "net.typeblog.shelter.RESUME_SETUP";
-    public static final String ACTION_PROFILE_PROVISIONED = "net.typeblog.shelter.PROFILE_PROVISIONED";
+    public static final String ACTION_RESUME_SETUP = "site.fysh.bunker.RESUME_SETUP";
+    public static final String ACTION_PROFILE_PROVISIONED = "site.fysh.bunker.PROFILE_PROVISIONED";
 
     private DevicePolicyManager mPolicyManager = null;
     private LocalStorageManager mStorage = null;

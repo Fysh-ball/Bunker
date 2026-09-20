@@ -41,8 +41,8 @@ import net.typeblog.shelter.util.UriForwardProxy;
 import net.typeblog.shelter.util.Utility;
 
 public class MainActivity extends AppCompatActivity {
-    public static final String BROADCAST_CONTEXT_MENU_CLOSED = "net.typeblog.shelter.broadcast.CONTEXT_MENU_CLOSED";
-    public static final String BROADCAST_SEARCH_FILTER_CHANGED = "net.typeblog.shelter.broadcast.SEARCH_FILTER_CHANGED";
+    public static final String BROADCAST_CONTEXT_MENU_CLOSED = "site.fysh.bunker.broadcast.CONTEXT_MENU_CLOSED";
+    public static final String BROADCAST_SEARCH_FILTER_CHANGED = "site.fysh.bunker.broadcast.SEARCH_FILTER_CHANGED";
 
     private final ActivityResultLauncher<Void> mStartSetup =
             registerForActivityResult(new SetupWizardActivity.SetupWizardContract(), this::setupWizardCb);

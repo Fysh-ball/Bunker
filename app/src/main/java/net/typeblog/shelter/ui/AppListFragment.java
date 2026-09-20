@@ -48,7 +48,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public class AppListFragment extends BaseFragment {
-    static final String BROADCAST_REFRESH = "net.typeblog.shelter.broadcast.REFRESH";
+    static final String BROADCAST_REFRESH = "site.fysh.bunker.broadcast.REFRESH";
 
     // Menu Items
     private static final int MENU_ITEM_CLONE = 10001;
