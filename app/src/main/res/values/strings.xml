@@ -119,4 +119,8 @@
     <string name="hide_list_set">Hide list set: %1$d apps</string>
     <string name="hide_list_wrong_profile">Hide list must be set in the work profile</string>
     <string name="auto_freeze_list_wrong_profile">Auto freeze list must be set in the main profile</string>
+    <string name="block_network_list_set">Network blocked for %1$d apps</string>
+    <string name="block_network_list_wrong_profile">Network block list must be set in the work profile</string>
+    <string name="block_network">Block network</string>
+    <string name="block_network_failed">Could not change the network block list</string>
 </resources>

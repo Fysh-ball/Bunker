@@ -236,7 +236,15 @@ public class FreezeService extends Service {
     // so doing it inline is an ANR at any realistic list size. Serialise it onto one worker
     // instead, which also keeps a wake and a freeze from interleaving.
     private void wakeManagedApps() {
-        mWorker.execute(() -> setManagedHidden(false));
+        mWorker.execute(() -> {
+            setManagedHidden(false);
+            // An app on the hide list is setApplicationHidden while asleep, which makes it
+            // invisible to PackageManager, so NetworkBlockService.addAllowedApplication
+            // skipped it when the interface was built. Unhiding it makes it visible again
+            // and it would come back with a working network until something else happened
+            // to rebuild the VPN. Rebuild it here, while we know the set just changed.
+            NetworkBlockService.apply(FreezeService.this);
+        });
     }
 
     private void freezeManagedApps() {

@@ -69,6 +69,7 @@
             <intent-filter>
                 <action android:name="site.fysh.bunker.action.SET_AUTO_FREEZE_LIST" />
                 <action android:name="site.fysh.bunker.action.SET_HIDE_LIST" />
+                <action android:name="site.fysh.bunker.action.SET_BLOCK_NETWORK_LIST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
@@ -175,6 +176,16 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Fork addition: the per app network kill switch. BIND_VPN_SERVICE is a
+             signature permission held by the system, so only the system can bind this. -->
+        <service android:name=".services.NetworkBlockService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
 
         <service android:name=".services.FreezeService"
             android:foregroundServiceType="systemExempted" />

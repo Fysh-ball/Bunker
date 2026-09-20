@@ -19,6 +19,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -48,6 +49,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public class AppListFragment extends BaseFragment {
+    private static final String TAG = "AppListFragment";
     static final String BROADCAST_REFRESH = "site.fysh.bunker.broadcast.REFRESH";
 
     // Menu Items
@@ -60,6 +62,7 @@ public class AppListFragment extends BaseFragment {
     private static final int MENU_ITEM_AUTO_FREEZE = 10007;
     private static final int MENU_ITEM_ALLOW_CROSS_PROFILE_WIDGET = 10008;
     private static final int MENU_ITEM_ALLOW_CROSS_PROFILE_INTERACTION = 10009;
+    private static final int MENU_ITEM_BLOCK_NETWORK = 10010;
 
     private IShelterService mService = null;
     private boolean mIsRemote = false;
@@ -73,6 +76,7 @@ public class AppListFragment extends BaseFragment {
 
     // Packages allowed to interact across profiles
     private Set<String> mCrossProfilePackages = new HashSet<>();
+    private Set<String> mNetworkBlockedPackages = new HashSet<>();
 
     // Views
     private RecyclerView mList = null;
@@ -207,6 +211,7 @@ public class AppListFragment extends BaseFragment {
                     if (mIsRemote) {
                         mCrossProfileWidgetProviders.clear();
                         mCrossProfilePackages.clear();
+                        mNetworkBlockedPackages.clear();
 
                         // Update the cross-profile packages / widget providers list
                         try {
@@ -216,6 +221,15 @@ public class AppListFragment extends BaseFragment {
                                 mCrossProfilePackages.addAll(mService.getCrossProfilePackages());
                         } catch (RemoteException ignored) {
 
+                        }
+
+                        // Read separately: a RemoteException from the block list must not
+                        // leave the cross-profile lists half loaded, and the reverse is
+                        // just as true. Sharing one catch would hide whichever failed.
+                        try {
+                            mNetworkBlockedPackages.addAll(mService.getNetworkBlockedPackages());
+                        } catch (RemoteException | IllegalStateException e) {
+                            Log.w(TAG, "could not read the network block list: " + e.getMessage());
                         }
                     }
 
@@ -323,6 +337,10 @@ public class AppListFragment extends BaseFragment {
             autoFreeze.setChecked(
                     LocalStorageManager.getInstance().stringListContains(
                             LocalStorageManager.PREF_AUTO_FREEZE_LIST_WORK_PROFILE, mSelectedApp.getPackageName()));
+            MenuItem blockNetwork = menu.add(Menu.NONE, MENU_ITEM_BLOCK_NETWORK, Menu.NONE, R.string.block_network);
+            blockNetwork.setCheckable(true);
+            blockNetwork.setChecked(mNetworkBlockedPackages.contains(mSelectedApp.getPackageName()));
+
             menu.add(Menu.NONE, MENU_ITEM_CREATE_UNFREEZE_SHORTCUT, Menu.NONE, R.string.create_unfreeze_shortcut);
         } else {
             menu.add(Menu.NONE, MENU_ITEM_CLONE, Menu.NONE, R.string.clone_to_work_profile);
@@ -427,6 +445,27 @@ public class AppListFragment extends BaseFragment {
                     }
                 } catch (RemoteException e) {
 
+                }
+                return true;
+            }
+            case MENU_ITEM_BLOCK_NETWORK: {
+                boolean newState = !item.isChecked();
+                Set<String> updated = new HashSet<>(mNetworkBlockedPackages);
+                if (newState) {
+                    updated.add(mSelectedApp.getPackageName());
+                } else {
+                    updated.remove(mSelectedApp.getPackageName());
+                }
+                try {
+                    // Only adopt the new set once the work profile has taken it. Updating
+                    // the local copy first would leave the checkbox claiming an app is
+                    // offline when nothing over there ever heard about it.
+                    mService.setNetworkBlockedPackages(new ArrayList<>(updated));
+                    mNetworkBlockedPackages = updated;
+                    item.setChecked(newState);
+                } catch (RemoteException | IllegalStateException e) {
+                    Log.w(TAG, "could not change the network block list: " + e.getMessage());
+                    Toast.makeText(getContext(), R.string.block_network_failed, Toast.LENGTH_LONG).show();
                 }
                 return true;
             }

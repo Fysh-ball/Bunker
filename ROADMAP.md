@@ -29,27 +29,38 @@ because marking 57 apps by hand is 57 long presses.
 This is the feature no work profile app offers, and it is the reason to build
 Bunker rather than keep patching Shelter.
 
-A profile owner can call `setAlwaysOnVpnPackage(admin, ourPackage, lockdown =
-true)`. With lockdown on, **no app in the work profile has a route to the
-network unless our own VpnService gives it one.** The VPN is not a tunnel to
-anywhere: it terminates locally and drops what it is told to drop.
-`VpnService.Builder.addDisallowedApplication` selects who is let through.
+A profile owner can call `setAlwaysOnVpnPackage(admin, ourPackage,
+lockdownEnabled = false)`. That pins our own VpnService on inside the work
+profile: the user cannot turn it off and it comes back by itself. The VPN is
+not a tunnel to anywhere. It terminates locally and never forwards, so any app
+routed into it simply has no network.
+
+`VpnService.Builder.addAllowedApplication` decides who gets routed in. Blocked
+apps go into the tun and die there. Every other app is outside the VPN and its
+traffic is untouched.
+
+Lockdown is deliberately **off**, and that is worth being precise about because
+the obvious reading is backwards. Lockdown blocks any app that is *not* routed
+through the VPN. Combined with an allow list naming only the apps we want
+offline, it would kill the network for everything else in the profile, which is
+the exact opposite of the feature. Lockdown is the right switch for a real
+tunnel and the wrong one for a black hole.
 
 What that buys:
 
-- Per app internet on or off, enforced by the kernel routing table rather than
-  by asking the app nicely.
-- An app cannot escape it. The user cannot accidentally turn it off either,
-  because lockdown is set by the profile owner.
+- Per app internet on or off, enforced by the routing table rather than by
+  asking the app nicely.
+- The app cannot escape it, and the user cannot accidentally switch it off.
 - It composes with sleeping. An app can be awake, usable and permanently
   offline.
 
-Cost to be honest about: one always-on VpnService in the profile, and Android
-allows exactly one VPN per profile. Anyone already running a VPN inside their
-work profile cannot have both. Personal-side VPNs are unaffected.
+Cost to be honest about: Android allows one VPN per profile. Anyone already
+running a VPN inside their work profile cannot have both. Personal side VPNs
+are unaffected.
 
-Status: verified. `setAlwaysOnVpnPackage`, `addDisallowedApplication` and
-`addAllowedApplication` are all present in the SDK we compile against.
+Status: the APIs are verified present in the SDK we compile against. The
+lockdown semantics above are read off the documented behaviour and get
+confirmed on a handset before this ships.
 
 ## Next: per app permissions that the app cannot ask its way out of
 

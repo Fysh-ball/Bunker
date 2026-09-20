@@ -1,0 +1,189 @@
+package net.typeblog.shelter.services;
+
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.VpnService;
+import android.os.ParcelFileDescriptor;
+import android.util.Log;
+
+import net.typeblog.shelter.receivers.ShelterDeviceAdminReceiver;
+import net.typeblog.shelter.util.LocalStorageManager;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+// Fork addition: a per app network kill switch for the work profile.
+//
+// This is a VpnService that is not a tunnel. It establishes an interface, routes the
+// blocked apps into it with addAllowedApplication, and then never reads or writes it.
+// Their packets have nowhere to go, so those apps have no network. Every app that is not
+// on the list stays outside the VPN entirely and its traffic is untouched.
+//
+// Lockdown is deliberately OFF in the always-on call, and the reason is the opposite of
+// the intuitive one. Lockdown blocks every app that is NOT routed through the VPN. With
+// an allow list naming only the apps we want offline, lockdown would cut the network for
+// everything else in the profile. It is the right switch for a real tunnel and the wrong
+// one for a black hole.
+//
+// Always-on is still set, without lockdown, because it is what stops the user or the
+// system quietly dropping the VPN and handing the blocked apps their network back.
+public class NetworkBlockService extends VpnService {
+    private static final String TAG = "NetworkBlockService";
+
+    // A link-local address nothing routes to. Blocked apps get this interface and no path
+    // off it. The addresses only have to be syntactically valid: nothing ever reads them.
+    private static final String ADDRESS_V4 = "10.215.173.1";
+    private static final String ADDRESS_V6 = "fd00:6275:6e6b:6572::1";
+
+    private ParcelFileDescriptor mInterface = null;
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        // Read the list on every start, not in onCreate. onCreate runs once per process,
+        // so a service that is already up would swallow the start that carries a freshly
+        // written list. This is the same trap FreezeService documents.
+        String[] blocked = LocalStorageManager.getInstance()
+                .getStringList(LocalStorageManager.PREF_MANAGED_BLOCK_NETWORK_LIST);
+
+        if (blocked.length == 0) {
+            // Nothing to block. Tear the interface down rather than leaving an idle VPN
+            // sitting in the profile, and release always-on so the slot is free for a
+            // real VPN the user may want.
+            setAlwaysOn(false);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        // Order matters. Setting always-on is what grants this service VPN consent as
+        // profile owner, so it has to happen before establish() or the first run throws
+        // for want of a consent dialog we have no way to show.
+        setAlwaysOn(true);
+        establish(blocked);
+        return START_STICKY;
+    }
+
+    private void establish(String[] blocked) {
+        closeInterface();
+
+        Builder builder = new Builder()
+                .setSession("Bunker")
+                .addAddress(ADDRESS_V4, 32)
+                .addRoute("0.0.0.0", 0)
+                .addAddress(ADDRESS_V6, 128)
+                .addRoute("::", 0)
+                .setBlocking(false);
+
+        List<String> routed = new ArrayList<>();
+        for (String pkg : blocked) {
+            if (getPackageName().equals(pkg)) {
+                // Routing ourselves into our own dead interface. Nothing good is on the
+                // other side of that, and the profile owner calls we depend on are local
+                // binder traffic that must not be at the mercy of this list.
+                Log.w(TAG, "refusing to block our own network");
+                continue;
+            }
+            try {
+                builder.addAllowedApplication(pkg);
+                routed.add(pkg);
+            } catch (PackageManager.NameNotFoundException e) {
+                // The app was uninstalled while it was on the list. Drop it rather than
+                // failing the whole interface, and say which one and why.
+                Log.w(TAG, "not routing " + pkg + ": " + e.getMessage());
+            }
+        }
+
+        if (routed.isEmpty()) {
+            // Every package on the list is gone. An interface with an empty allow list
+            // carries ALL apps, which would take the whole profile offline, so refuse.
+            Log.w(TAG, "no installed package left on the block list, not establishing");
+            setAlwaysOn(false);
+            stopSelf();
+            return;
+        }
+
+        mInterface = builder.establish();
+        if (mInterface == null) {
+            // establish() returns null when consent is missing or the profile already
+            // has another VPN. Both are real states, neither is an exception.
+            Log.w(TAG, "establish() returned null: consent missing or another VPN holds the profile");
+            stopSelf();
+            return;
+        }
+
+        Log.i(TAG, "blocking network for " + routed.size() + " app(s): " + routed);
+    }
+
+    private void setAlwaysOn(boolean enabled) {
+        DevicePolicyManager dpm = getSystemService(DevicePolicyManager.class);
+        if (dpm == null || !dpm.isProfileOwnerApp(getPackageName())) {
+            // Outside the work profile we are not the profile owner and cannot pin
+            // anything. The VPN still works, it is just not enforced.
+            return;
+        }
+        ComponentName admin = new ComponentName(this, ShelterDeviceAdminReceiver.class);
+        try {
+            dpm.setAlwaysOnVpnPackage(admin, enabled ? getPackageName() : null, false);
+        } catch (PackageManager.NameNotFoundException | UnsupportedOperationException e) {
+            Log.w(TAG, "could not " + (enabled ? "set" : "clear") + " always-on VPN: " + e.getMessage());
+        }
+    }
+
+    private void closeInterface() {
+        if (mInterface == null) return;
+        try {
+            mInterface.close();
+        } catch (IOException e) {
+            Log.w(TAG, "closing the tun interface failed: " + e.getMessage());
+        }
+        mInterface = null;
+    }
+
+    @Override
+    public void onRevoke() {
+        // Another VPN took the profile, or the user revoked consent. Do not fight it:
+        // release always-on so we are not immediately restarted into the same conflict.
+        Log.i(TAG, "VPN consent revoked, standing down");
+        setAlwaysOn(false);
+        closeInterface();
+        stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        closeInterface();
+        super.onDestroy();
+    }
+
+    // Apply the current block list. Safe to call when the list is empty: the service
+    // starts, finds nothing to do, releases always-on and stops.
+    public static void apply(Context context) {
+        try {
+            context.startService(new Intent(context, NetworkBlockService.class));
+        } catch (IllegalStateException e) {
+            // Background start restrictions. The list on disk is already correct and
+            // always-on will bring the service up, so this is a delay and not a loss.
+            // It still gets said out loud rather than swallowed.
+            Log.w(TAG, "could not start now, leaving it to always-on: " + e.getMessage());
+        }
+    }
+
+    public static boolean isBlocked(String pkg) {
+        return LocalStorageManager.getInstance()
+                .stringListContains(LocalStorageManager.PREF_MANAGED_BLOCK_NETWORK_LIST, pkg);
+    }
+
+    public static void setBlocked(Context context, String pkg, boolean blocked) {
+        LocalStorageManager storage = LocalStorageManager.getInstance();
+        if (blocked) {
+            storage.appendStringList(LocalStorageManager.PREF_MANAGED_BLOCK_NETWORK_LIST, pkg);
+        } else {
+            storage.removeFromStringList(LocalStorageManager.PREF_MANAGED_BLOCK_NETWORK_LIST, pkg);
+        }
+        apply(context);
+    }
+}

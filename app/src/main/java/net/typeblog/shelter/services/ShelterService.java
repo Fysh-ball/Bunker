@@ -24,8 +24,10 @@ import net.typeblog.shelter.util.ApplicationInfoWrapper;
 import net.typeblog.shelter.util.FileProviderProxy;
 import net.typeblog.shelter.util.UriForwardProxy;
 import net.typeblog.shelter.util.Utility;
+import net.typeblog.shelter.util.LocalStorageManager;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -291,6 +293,27 @@ public class ShelterService extends Service {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
                 throw new IllegalStateException("Cross-profile packages support is only available on Android 11 and later");
             mPolicyManager.setCrossProfilePackages(mAdminComponent, new HashSet<>(packages));
+        }
+
+        // Fork addition. The block list and NetworkBlockService both live in the work
+        // profile, so the main profile UI has to reach them through this service rather
+        // than writing its own copy of the preference where nothing would read it.
+        @Override
+        public List<String> getNetworkBlockedPackages() throws RemoteException {
+            if (!mIsProfileOwner)
+                throw new IllegalStateException("Cannot access the network block list without being profile owner");
+            return new ArrayList<>(Arrays.asList(LocalStorageManager.getInstance()
+                    .getStringList(LocalStorageManager.PREF_MANAGED_BLOCK_NETWORK_LIST)));
+        }
+
+        @Override
+        public void setNetworkBlockedPackages(List<String> packages) throws RemoteException {
+            if (!mIsProfileOwner)
+                throw new IllegalStateException("Cannot access the network block list without being profile owner");
+            LocalStorageManager.getInstance().setStringList(
+                    LocalStorageManager.PREF_MANAGED_BLOCK_NETWORK_LIST,
+                    packages.toArray(new String[0]));
+            NetworkBlockService.apply(ShelterService.this);
         }
     };
 

@@ -24,6 +24,9 @@ public class LocalStorageManager {
     // out. Everything managed and NOT in here is suspended instead, which is what keeps the
     // launcher from forgetting the folder an icon lived in.
     public static final String PREF_MANAGED_HIDE_LIST = "managed_hide_list";
+    // Fork addition: packages whose network NetworkBlockService routes into a dead
+    // interface. Lives in the work profile, because that is where the VPN runs.
+    public static final String PREF_MANAGED_BLOCK_NETWORK_LIST = "managed_block_network_list";
     // One-shot: the migration off "hide everything" has been applied.
     public static final String PREF_MANAGED_UNHIDE_DONE = "managed_unhide_done";
     public static final String PREF_BLOCK_CONTACTS_SEARCHING = "block_contacts_searching";

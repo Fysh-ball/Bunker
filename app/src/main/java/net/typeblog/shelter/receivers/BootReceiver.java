@@ -17,10 +17,16 @@ import net.typeblog.shelter.util.LocalStorageManager;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        String[] managed = LocalStorageManager.getInstance()
-                .getStringList(LocalStorageManager.PREF_MANAGED_FREEZE_LIST);
-        if (managed.length == 0) return;
+        LocalStorageManager storage = LocalStorageManager.getInstance();
 
-        context.startForegroundService(new Intent(context, FreezeService.class));
+        if (storage.getStringList(LocalStorageManager.PREF_MANAGED_FREEZE_LIST).length > 0) {
+            context.startForegroundService(new Intent(context, FreezeService.class));
+        }
+
+        // NetworkBlockService is deliberately NOT started here. A BOOT_COMPLETED receiver
+        // runs in the background, where startService() throws IllegalStateException on
+        // Android 8 and later, and a VpnService cannot use startForegroundService without
+        // carrying a permanent notification. Always-on VPN is the system's own restart
+        // mechanism and is exactly what it is set for, so let it do its job.
     }
 }

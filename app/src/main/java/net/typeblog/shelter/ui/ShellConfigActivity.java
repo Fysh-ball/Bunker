@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 import net.typeblog.shelter.R;
+import net.typeblog.shelter.services.NetworkBlockService;
 import net.typeblog.shelter.util.LocalStorageManager;
 
 // Fork addition: a configuration entry point that adb can drive.
@@ -28,6 +29,8 @@ public class ShellConfigActivity extends Activity {
     public static final String SET_AUTO_FREEZE_LIST = "site.fysh.bunker.action.SET_AUTO_FREEZE_LIST";
     // Extra "list": comma separated package names. An empty string clears the list.
     public static final String SET_HIDE_LIST = "site.fysh.bunker.action.SET_HIDE_LIST";
+    // Extra "list": comma separated package names. An empty string clears the list.
+    public static final String SET_BLOCK_NETWORK_LIST = "site.fysh.bunker.action.SET_BLOCK_NETWORK_LIST";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,6 +40,8 @@ public class ShellConfigActivity extends Activity {
             setAutoFreezeList();
         } else if (SET_HIDE_LIST.equals(getIntent().getAction())) {
             setHideList();
+        } else if (SET_BLOCK_NETWORK_LIST.equals(getIntent().getAction())) {
+            setBlockNetworkList();
         }
 
         finish();
@@ -57,6 +62,26 @@ public class ShellConfigActivity extends Activity {
         LocalStorageManager.getInstance()
                 .setStringList(LocalStorageManager.PREF_MANAGED_HIDE_LIST, list);
         Toast.makeText(this, getString(R.string.hide_list_set, list.length),
+                Toast.LENGTH_LONG).show();
+    }
+
+    // Same profile as the hide list and for the same reason: NetworkBlockService runs
+    // in the work profile, so the list has to be written there. Launch with
+    // "am start --user 11".
+    private void setBlockNetworkList() {
+        DevicePolicyManager policyManager =
+                (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+        if (!policyManager.isProfileOwnerApp(getPackageName())) {
+            Toast.makeText(this, R.string.block_network_list_wrong_profile, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String csv = getIntent().getStringExtra("list");
+        String[] list = (csv == null || csv.isEmpty()) ? new String[0] : csv.split(",");
+        LocalStorageManager.getInstance()
+                .setStringList(LocalStorageManager.PREF_MANAGED_BLOCK_NETWORK_LIST, list);
+        NetworkBlockService.apply(this);
+        Toast.makeText(this, getString(R.string.block_network_list_set, list.length),
                 Toast.LENGTH_LONG).show();
     }
 
