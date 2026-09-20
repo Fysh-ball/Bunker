@@ -39,6 +39,13 @@ no telemetry of any kind.
   completely, for the ones whose presence on screen is itself the problem.
 - **The lists can be set from adb**, because marking 57 apps by hand is 57 long
   presses.
+- **Per app internet cut off.** Any managed app can be taken off the network
+  while staying installed and usable. It is enforced by the routing table, not
+  by asking the app nicely, and the app cannot switch it off.
+  Android allows one VPN per profile, so if you already run a VPN inside your
+  work profile that app owns the slot and Bunker will refuse the cut off rather
+  than take the slot and drop your tunnel. A VPN in your personal profile is a
+  separate slot and is unaffected.
 - **Different application id and signing key**, so Bunker and Shelter can be
   installed side by side and neither will try to update the other.
 

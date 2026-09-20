@@ -26,8 +26,8 @@ because marking 57 apps by hand is 57 long presses.
 
 ## Next: the per app firewall
 
-This is the feature no work profile app offers, and it is the reason to build
-Bunker rather than keep patching Shelter.
+Any managed app can be taken off the network without uninstalling it,
+freezing it or trusting it to behave.
 
 A profile owner can call `setAlwaysOnVpnPackage(admin, ourPackage,
 lockdownEnabled = false)`. That pins our own VpnService on inside the work
@@ -46,21 +46,28 @@ offline, it would kill the network for everything else in the profile, which is
 the exact opposite of the feature. Lockdown is the right switch for a real
 tunnel and the wrong one for a black hole.
 
-What that buys:
+**Android allows exactly one VPN per profile, and Bunker will not take it from
+you.** If you already run Mullvad, a tailnet node, or anything else inside the
+work profile, that app owns the slot and the cut off cannot be turned on. This
+is not a soft preference: the slot is singular, so a blocker that grabbed it
+would silently drop your tunnel the first time you ticked one app.
 
-- Per app internet on or off, enforced by the routing table rather than by
-  asking the app nicely.
-- The app cannot escape it, and the user cannot accidentally switch it off.
-- It composes with sleeping. An app can be awake, usable and permanently
-  offline.
+Bunker checks before it acts, from two readings that do not share a source: the
+always-on package the profile owner has pinned, and a scan of the profile's live
+networks for one carrying VPN transport. If either says the slot is taken, the
+service stands down and the menu says which app is holding it. Turning a block
+*off* is never refused, so a VPN appearing later can never strand an app with no
+network. A VPN in your personal profile is a separate slot and is unaffected.
 
-Cost to be honest about: Android allows one VPN per profile. Anyone already
-running a VPN inside their work profile cannot have both. Personal side VPNs
-are unaffected.
+The honest shape of the trade: per app internet control and a profile-wide VPN
+are mutually exclusive on the same profile. Wanting both means putting the apps
+you want offline in the work profile and the VPN in the personal one, or the
+other way round.
 
-Status: the APIs are verified present in the SDK we compile against. The
-lockdown semantics above are read off the documented behaviour and get
-confirmed on a handset before this ships.
+Status: written, compiles, and not yet run on a handset. The claims about
+lockdown and about always-on granting VPN consent are read off the
+documented behaviour and get confirmed on a device before this moves to
+shipped.
 
 ## Next: per app permissions that the app cannot ask its way out of
 
