@@ -1,3 +1,23 @@
+# Bunker
+
+Bunker is a fork of [Shelter](https://gitea.angry.im/PeterCxy/Shelter) by PeterCxy,
+modified in 2026. It is GPL-3.0, the same license as upstream.
+
+Changes from upstream:
+
+- Managed apps sleep when the screen goes off and wake when the phone is unlocked,
+  rather than staying frozen until unfrozen by hand.
+- Sleeping suspends apps instead of hiding them, so the launcher is never told the
+  app went away and folder placement survives. Packages named in the hide list still
+  disappear completely.
+- A configuration entry point that adb can drive, for setting the auto freeze list
+  without long-pressing every app.
+- Signed with a different key, so it will not upgrade or be upgraded by upstream builds.
+
+The original upstream README follows.
+
+---
+
 Shelter
 ===
 
