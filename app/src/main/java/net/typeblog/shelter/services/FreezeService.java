@@ -94,18 +94,24 @@ public class FreezeService extends Service {
         }
     };
 
-    // The receiver of the screen-on event.
+    // Two different events, deliberately.
     //
-    // Upstream registered this only for the length of the freeze delay, purely to cancel a
-    // pending freeze. In this fork it is registered for the lifetime of the service and also
-    // WAKES the managed list, which is the half upstream does not have: apps are asleep only
-    // while the screen is off, and are all back in the launcher by the time the user is
-    // looking at it.
+    // Upstream registered a receiver only for the length of the freeze delay, purely to cancel
+    // a pending freeze. That still happens here on ACTION_SCREEN_ON, because the screen coming
+    // on at all is what should call off a freeze of the apps you were just using.
+    //
+    // Waking the managed list is the half upstream does not have, and it is deliberately NOT
+    // on ACTION_SCREEN_ON. That fires when the screen merely lights up, so glancing at a
+    // notification on a locked phone would wake all of them. ACTION_USER_PRESENT fires only
+    // after the keyguard is actually dismissed.
     private BroadcastReceiver mWakeReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             mAlarmManager.cancel(mFreezeWork);
-            wakeManagedApps();
+
+            if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())) {
+                wakeManagedApps();
+            }
         }
     };
 
@@ -243,7 +249,9 @@ public class FreezeService extends Service {
         mAlarmManager = getSystemService(AlarmManager.class);
         // This is the only thing that we do
         registerReceiver(mLockReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
-        registerReceiver(mWakeReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        IntentFilter wakeFilter = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        wakeFilter.addAction(Intent.ACTION_USER_PRESENT);
+        registerReceiver(mWakeReceiver, wakeFilter);
         // Use foreground notification to keep this service alive until screen is locked
         setForeground();
     }
@@ -258,10 +266,10 @@ public class FreezeService extends Service {
         // already-running service swallows the start that was meant to apply a freshly written
         // list. Measured: startForegroundService on a live service bumped lastStartId to 2 and
         // left all 57 apps hidden.
-        if (Utility.isScreenOn(this)) {
+        if (Utility.isUnlocked(this)) {
             // Ordered on the one worker: unhide the old state first, then apply the new one.
-            // Both are inside the screen-on branch because the migration UNHIDES, and doing
-            // that while the phone is locked would expose the apps it is meant to put away.
+            // Both are behind the unlocked check because the migration UNHIDES, and doing that
+            // on a locked phone would expose the apps it is meant to be putting away.
             mWorker.execute(this::migrateOffHideAll);
             wakeManagedApps();
         }

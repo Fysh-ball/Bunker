@@ -23,6 +23,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.app.KeyguardManager;
 import android.os.PowerManager;
 import android.os.Environment;
 import android.os.UserManager;
@@ -57,6 +58,15 @@ public class Utility {
     public static boolean isScreenOn(Context context) {
         PowerManager pm = context.getSystemService(PowerManager.class);
         return pm != null && pm.isInteractive();
+    }
+
+    // The managed apps wake on an actual unlock, not merely on the screen lighting up, so a
+    // service that starts while the screen is already on has to ask for both halves: is the
+    // screen on AND is the keyguard out of the way. Screen on alone would wake the apps on a
+    // locked phone, which is the case the user specifically did not want.
+    public static boolean isUnlocked(Context context) {
+        KeyguardManager km = context.getSystemService(KeyguardManager.class);
+        return isScreenOn(context) && (km == null || !km.isKeyguardLocked());
     }
 
     // Determine if the current app is the owner of the current profile
