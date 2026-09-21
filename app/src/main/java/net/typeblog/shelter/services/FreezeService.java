@@ -40,6 +40,11 @@ import java.util.concurrent.Executors;
 // will freeze all the apps that the user launched through Unfreeze & Launch
 // during the last session.
 public class FreezeService extends Service {
+    // Freeze the managed list now, instead of the wake-on-start behaviour below. "Freeze all"
+    // runs while the phone is unlocked, and onStartCommand's unlocked branch would otherwise
+    // immediately undo it. An explicit action keeps the two intents from cancelling out.
+    public static final String ACTION_FREEZE_NOW = "site.fysh.bunker.action.FREEZE_NOW";
+
     private static final String TAG = "FreezeService";
     // Set when the service finds itself outside the work profile and gives up in
     // onCreate. onDestroy has to know, or it unregisters receivers that were never
@@ -179,23 +184,6 @@ public class FreezeService extends Service {
         return new ComponentName(this, ShelterDeviceAdminReceiver.class);
     }
 
-    // Everything managed was hidden before this fork learned to suspend. setApplicationHidden
-    // is the only thing that can undo that, and the normal wake path no longer calls it for
-    // the suspended majority, so without this pass those apps would stay invisible forever.
-    // One shot, guarded by a stored flag.
-    private void migrateOffHideAll() {
-        LocalStorageManager storage = LocalStorageManager.getInstance();
-        if (storage.getBoolean(LocalStorageManager.PREF_MANAGED_UNHIDE_DONE)) return;
-
-        String[] list = getManagedList();
-        if (list.length == 0) return;
-
-        for (String app : list) {
-            dpm().setApplicationHidden(admin(), app, false);
-        }
-        storage.setBoolean(LocalStorageManager.PREF_MANAGED_UNHIDE_DONE, true);
-    }
-
     // Two mechanisms, because they differ in exactly one way that matters to the user.
     //
     // setApplicationHidden makes the app look uninstalled, so the launcher drops its icon and
@@ -207,15 +195,20 @@ public class FreezeService extends Service {
     //
     // So: suspend by default, and hide only the packages the user explicitly listed as ones
     // that should vanish entirely. Both stop the app running, which is the privacy half.
+    //
+    // There is deliberately NO "we are already in that state" short circuit on a stored flag.
+    // One was here, and it is what made the bug above unrecoverable: waking set the flag to
+    // awake after unhiding only the hide list, so the flag then said awake while all 57 apps
+    // were still hidden, and every later wake early-returned without repairing them. Measured
+    // on a handset 2026-09-20. The wake pass is the recovery path, so it must not be gated on
+    // the piece of state that goes wrong. Both directions are idempotent at the framework
+    // level, which makes redoing them safe; the price is one bulk setPackagesSuspended call
+    // plus one setApplicationHidden call per managed app on each lock and each unlock.
     private void setManagedHidden(boolean hidden) {
         String[] list = getManagedList();
         if (list.length == 0) return;
 
         LocalStorageManager storage = LocalStorageManager.getInstance();
-        if (storage.getBoolean(LocalStorageManager.PREF_MANAGED_FROZEN) == hidden) {
-            // Already in the requested state, so every call below would be a no-op.
-            return;
-        }
 
         Set<String> toHide = new HashSet<>(Arrays.asList(
                 storage.getStringList(LocalStorageManager.PREF_MANAGED_HIDE_LIST)));
@@ -230,11 +223,22 @@ public class FreezeService extends Service {
         if (!toSuspend.isEmpty()) {
             dpm().setPackagesSuspended(admin(), toSuspend.toArray(new String[0]), hidden);
         }
-        for (String app : list) {
-            if (toHide.contains(app)) dpm().setApplicationHidden(admin(), app, hidden);
+        if (hidden) {
+            for (String app : list) {
+                if (toHide.contains(app)) dpm().setApplicationHidden(admin(), app, true);
+            }
+        } else {
+            // Waking unhides EVERY managed package, not just the hide list. An app hidden by
+            // an older build, or by a freeze path that did not go through here, is invisible
+            // to the launcher and nothing else would ever bring it back: the hide list is the
+            // only thing the old code unhid, so a package absent from it stayed gone. Measured
+            // 2026-09-20: "freeze all" hid all 57, the hide list was empty, and the wake pass
+            // unhid none of them. setApplicationHidden(false) on a visible app is a no-op, so
+            // the repair costs one binder call per managed app and cannot make things worse.
+            for (String app : list) {
+                dpm().setApplicationHidden(admin(), app, false);
+            }
         }
-
-        storage.setBoolean(LocalStorageManager.PREF_MANAGED_FROZEN, hidden);
     }
 
     // Both entry points are on the main thread: onCreate, and a broadcast receiver whose
@@ -309,11 +313,12 @@ public class FreezeService extends Service {
         // already-running service swallows the start that was meant to apply a freshly written
         // list. Measured: startForegroundService on a live service bumped lastStartId to 2 and
         // left all 57 apps hidden.
+        if (intent != null && ACTION_FREEZE_NOW.equals(intent.getAction())) {
+            freezeManagedApps();
+            return super.onStartCommand(intent, flags, startId);
+        }
+
         if (Utility.isUnlocked(this)) {
-            // Ordered on the one worker: unhide the old state first, then apply the new one.
-            // Both are behind the unlocked check because the migration UNHIDES, and doing that
-            // on a locked phone would expose the apps it is meant to be putting away.
-            mWorker.execute(this::migrateOffHideAll);
             wakeManagedApps();
         }
 

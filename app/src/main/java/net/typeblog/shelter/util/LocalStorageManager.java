@@ -19,7 +19,6 @@ public class LocalStorageManager {
     // Fork addition: work-profile side copy of the list this profile puts to sleep on
     // screen off and wakes on screen on, plus which of those two states it is in now.
     public static final String PREF_MANAGED_FREEZE_LIST = "managed_freeze_list";
-    public static final String PREF_MANAGED_FROZEN = "managed_frozen";
     // The subset of the managed list that disappears completely rather than merely greying
     // out. Everything managed and NOT in here is suspended instead, which is what keeps the
     // launcher from forgetting the folder an icon lived in.
@@ -28,7 +27,6 @@ public class LocalStorageManager {
     // interface. Lives in the work profile, because that is where the VPN runs.
     public static final String PREF_MANAGED_BLOCK_NETWORK_LIST = "managed_block_network_list";
     // One-shot: the migration off "hide everything" has been applied.
-    public static final String PREF_MANAGED_UNHIDE_DONE = "managed_unhide_done";
     public static final String PREF_BLOCK_CONTACTS_SEARCHING = "block_contacts_searching";
     public static final String PREF_PAYMENT_STUB = "payment_stub";
 

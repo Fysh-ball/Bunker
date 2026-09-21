@@ -568,20 +568,23 @@ public class DummyActivity extends Activity {
     private void actionFreezeAllInList() {
         if (mIsProfileOwner) {
             String[] list = getIntent().getStringArrayExtra("list");
-            for (String pkg : list) {
-                mPolicyManager.setApplicationHidden(
-                        new ComponentName(this, ShelterDeviceAdminReceiver.class),
-                        pkg, true);
-            }
+            // Fork fix: this used to call setApplicationHidden on every package itself, which
+            // defeated the entire point of the fork. Hiding makes the launcher drop the icon,
+            // so One UI forgets the folder it was in, and the wake path unhides only the
+            // explicit hide list: with an empty hide list, everything frozen this way became
+            // invisible with no route back. Measured on a handset 2026-09-20, all 57 apps.
+            // The service already knows how to put the list to sleep the folder-preserving
+            // way, through setPackagesSuspended, so hand the job to it instead of duplicating
+            // a worse version here.
+            //
             // Fork change: upstream stopped the auto-freeze service here, since freezing was
             // the end of the job. This fork keeps it running, because it is also what wakes
             // these apps again on the next screen-on. Remember the list on the profile side
             // so the service can do that without asking the main profile each time.
             LocalStorageManager.getInstance()
                     .setStringList(LocalStorageManager.PREF_MANAGED_FREEZE_LIST, list);
-            LocalStorageManager.getInstance()
-                    .setBoolean(LocalStorageManager.PREF_MANAGED_FROZEN, true);
-            startForegroundService(new Intent(this, FreezeService.class));
+            startForegroundService(new Intent(this, FreezeService.class)
+                    .setAction(FreezeService.ACTION_FREEZE_NOW));
             Toast.makeText(this, R.string.freeze_all_success, Toast.LENGTH_SHORT).show();
             finish();
         } else {
