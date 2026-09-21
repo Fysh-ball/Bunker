@@ -1,8 +1,17 @@
 # Icon source
 
-`icon.py` generates every launcher asset from one definition. Run it from this
-directory, then regenerate the PNGs with rsvg-convert at 108/162/216/324/432 for
-the adaptive foreground and 48/72/96/144/192 for the legacy icons.
+`icon.py` generates the egg artwork from one definition. Run it from this
+directory, then `./rasterize.sh` to write every PNG in `app/src/main/res`. Pass an
+output root (`./rasterize.sh /tmp/preview`) to render a copy to look at first.
+
+The two background band colours and the seam position live at the top of
+`rasterize.sh`. They used to live nowhere at all: the background shipped only as
+PNGs, so changing it meant recovering the colours from a pixel histogram.
+
+Before trusting a rasterize run, rasterize with the previous colours and compare
+against git HEAD. The foreground must come back bit identical, and the legacy and
+background rasters within about 2% RMSE, which is the one pixel band seam that
+the originals have and a flat two rect render does not.
 
 It emits two things:
 
