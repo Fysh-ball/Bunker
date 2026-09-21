@@ -1,6 +1,8 @@
 package net.typeblog.shelter.ui;
 
 import android.app.ActivityManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -9,7 +11,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -34,6 +38,11 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Prefer
     private static final String SETTINGS_SOURCE_CODE = "settings_source_code";
     private static final String SETTINGS_UPSTREAM = "settings_upstream";
     private static final String SETTINGS_BUG_REPORT = "settings_bug_report";
+    private static final String SETTINGS_SUPPORT = "settings_support";
+    private static final String[] SETTINGS_SUPPORT_LINKS = new String[]{
+            "settings_support_github", "settings_support_kofi", "settings_support_liberapay"};
+    private static final String[] SETTINGS_SUPPORT_ADDRESSES = new String[]{
+            "settings_support_monero", "settings_support_bitcoin"};
     private static final String SETTINGS_CROSS_PROFILE_FILE_CHOOSER = "settings_cross_profile_file_chooser";
     private static final String SETTINGS_BLOCK_CONTACTS_SEARCHING = "settings_block_contacts_searching";
     private static final String SETTINGS_AUTO_FREEZE_SERVICE = "settings_auto_freeze_service";
@@ -87,6 +96,37 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Prefer
         findPreference(SETTINGS_UPSTREAM)
                 .setOnPreferenceClickListener(this::openSummaryUrl);
 
+        // === Support us ===
+        // Fork addition. Each row carries its link as its summary, the same idiom the
+        // About rows use above. A channel that has no link yet is hidden rather than
+        // shipped: an empty summary would open a blank page and read as broken.
+        int channels = 0;
+        for (String key : SETTINGS_SUPPORT_LINKS) {
+            Preference pref = findPreference(key);
+            boolean filled = !TextUtils.isEmpty(pref.getSummary());
+            pref.setVisible(filled);
+            if (filled) {
+                pref.setOnPreferenceClickListener(this::openSummaryUrl);
+                channels += 1;
+            }
+        }
+
+        // A coin address is not a link. Handing it to ACTION_VIEW would crash on a phone
+        // with no wallet installed, and copying it is what someone paying needs anyway.
+        for (String key : SETTINGS_SUPPORT_ADDRESSES) {
+            Preference pref = findPreference(key);
+            boolean hasAddress = !TextUtils.isEmpty(pref.getSummary());
+            pref.setVisible(hasAddress);
+            if (hasAddress) {
+                pref.setOnPreferenceClickListener(this::copySummary);
+                channels += 1;
+            }
+        }
+
+        // Nothing set up yet means no section at all, rather than a heading over a blurb
+        // and no way to give anything.
+        findPreference(SETTINGS_SUPPORT).setVisible(channels > 0);
+
         // === Interactions ===
         mPrefCrossProfileFileChooser = (CheckBoxPreference) findPreference(SETTINGS_CROSS_PROFILE_FILE_CHOOSER);
         mPrefCrossProfileFileChooser.setChecked(mManager.getCrossProfileFileChooserEnabled());
@@ -137,6 +177,13 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Prefer
 
     private void updateAutoFreezeDelay() {
         mPrefAutoFreezeDelay.setSummary(getString(R.string.format_minutes, mManager.getAutoFreezeDelay() / 60));
+    }
+
+    private boolean copySummary(Preference pref) {
+        ClipboardManager clipboard = getContext().getSystemService(ClipboardManager.class);
+        clipboard.setPrimaryClip(ClipData.newPlainText(pref.getTitle(), pref.getSummary()));
+        Toast.makeText(getContext(), R.string.settings_support_copied, Toast.LENGTH_SHORT).show();
+        return true;
     }
 
     private boolean openSummaryUrl(Preference pref) {

@@ -44,6 +44,42 @@
     </androidx.preference.PreferenceCategory>
 
     <androidx.preference.PreferenceCategory
+        android:key="settings_support"
+        android:title="@string/settings_support">
+
+        <androidx.preference.Preference
+            android:key="settings_support_desc"
+            android:summary="@string/settings_support_desc"
+            android:selectable="false" />
+
+        <androidx.preference.Preference
+            android:key="settings_support_github"
+            android:title="@string/settings_support_github"
+            android:summary="@string/settings_support_github_url" />
+
+        <androidx.preference.Preference
+            android:key="settings_support_kofi"
+            android:title="@string/settings_support_kofi"
+            android:summary="@string/settings_support_kofi_url" />
+
+        <androidx.preference.Preference
+            android:key="settings_support_liberapay"
+            android:title="@string/settings_support_liberapay"
+            android:summary="@string/settings_support_liberapay_url" />
+
+        <androidx.preference.Preference
+            android:key="settings_support_monero"
+            android:title="@string/settings_support_monero"
+            android:summary="@string/settings_support_monero_address" />
+
+        <androidx.preference.Preference
+            android:key="settings_support_bitcoin"
+            android:title="@string/settings_support_bitcoin"
+            android:summary="@string/settings_support_bitcoin_address" />
+
+    </androidx.preference.PreferenceCategory>
+
+    <androidx.preference.PreferenceCategory
         android:title="@string/settings_about">
 
         <androidx.preference.Preference

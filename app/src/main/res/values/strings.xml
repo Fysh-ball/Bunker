@@ -84,6 +84,25 @@
     <string name="allow_as_keyboard">Allow as a keyboard</string>
     <string name="allow_to_control">Allow to read and control the screen</string>
     <string name="permitted_change_failed">Could not change that. Switch the bunker off this keyboard or service first, then try again.</string>
+    <!-- Fork additions: the ways people can chip in. Each row's summary is the link
+         itself, matching the About rows. A row whose link is not filled in yet is
+         hidden rather than shipped, so nobody taps through to a blank page. -->
+    <string name="settings_support">Support us</string>
+    <string name="settings_support_desc">Bunker is free and has no ads. If it earns its keep, it runs on what people send.</string>
+    <string name="settings_support_github">GitHub Sponsors</string>
+    <!-- Empty until sponsorships are actually switched on for the account: /sponsors
+         currently redirects to the plain profile, which is not somewhere to send money. -->
+    <string name="settings_support_github_url" translatable="false"></string>
+    <string name="settings_support_kofi">Ko-fi</string>
+    <string name="settings_support_kofi_url" translatable="false">https://ko-fi.com/fysh_yum</string>
+    <string name="settings_support_liberapay">Liberapay</string>
+    <string name="settings_support_liberapay_url" translatable="false"></string>
+    <string name="settings_support_monero">Monero: tap to copy the address</string>
+    <string name="settings_support_monero_address" translatable="false">8Ahxk91aBHfCgLmqUji5NQXVHg9Y6pAj1EpdnsZvm5Nf4M4D9Uam6hr4FXZoBhNuZoKMH9V31pYZF6fkyf4pvK6q4pCmynj</string>
+    <string name="settings_support_bitcoin">Bitcoin: tap to copy the address</string>
+    <string name="settings_support_bitcoin_address" translatable="false">bc1qkgq5xpue5se32xu53s4nuvn866u4xgpl0xs27t</string>
+    <string name="settings_support_copied">Address copied.</string>
+
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_source_code">Source Code</string>

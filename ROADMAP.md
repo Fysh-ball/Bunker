@@ -21,6 +21,14 @@ goes off and come back when the keyguard is dismissed, not when the screen
 merely lights up. Suspension leaves the launcher icon in place, so folders
 survive. Apps named in the hide list disappear completely instead.
 
+**Nothing watches you type unless you say so.** A keyboard and an accessibility
+service both see every word that crosses the screen, so each one installed in the
+profile carries its own switch in the app's menu. The platform's resting state is
+"no restriction", and ticking everything back on restores exactly that rather than
+pinning today's list, so a keyboard installed next week is not silently blocked.
+The profile refuses to drop a keyboard that is still switched on over there, and
+that refusal reaches the UI instead of being painted over with a tick.
+
 **Shell configuration.** The auto freeze and hide lists can be set from adb,
 because marking 57 apps by hand is 57 long presses.
 
@@ -106,6 +114,40 @@ foreground watcher, which is the expensive part and the reason to do it last.
 **Backup and restore.** One exported file holding the lists and settings, so a
 wipe costs minutes rather than a day. Exported as plain readable JSON, not an
 opaque blob.
+
+
+## Parked
+
+**Panic lock.** One tap locks the bunker and throws away the key its files are
+decrypted with, so nothing inside can be read until the bunker's own lock is
+entered. `lockNow(FLAG_EVICT_CREDENTIAL_ENCRYPTION_KEY)` on the profile side,
+reached the same way the batch freeze shortcut is: a public action forwarded into
+the profile, plus a launcher shortcut.
+
+The platform refuses the flag unless the profile has a lock of its own, separate
+from the phone's, and `isUsingUnifiedPassword` says whether it does. Warn when the
+shortcut is made, while the user is looking at the screen: a toast fired behind a
+lock screen is a toast nobody reads. On this handset a separate profile lock also
+stops fingerprint working in the profile until it is enrolled again on both sides,
+which is a real cost and gets said out loud before it is asked for.
+
+**Settings lockdown.** `addUserRestriction` for the switches worth nailing shut
+and `setApplicationRestrictions` for the per app detail. Pick the restrictions
+from what actually leaks: installing from unknown sources, adding accounts,
+changing the VPN, debugging.
+
+## Loose ends
+
+- GitHub Sponsors is not switched on for the account, so `/sponsors/Fysh-ball`
+  redirects to the plain profile and that row ships hidden. Switch it on and fill
+  in `settings_support_github_url`. There is no Liberapay account, so that row is
+  hidden too.
+- Tailscale holds the work profile's single VPN slot, so the per app network block
+  stands down there and says so. That trade was made deliberately.
+- The freeze list still names `com.apkmirror.helper.prod` and
+  `de.rwth_aachen.phyphox`, both uninstalled.
+- `com.samsung.android.authfw` was left installed in the profile on purpose while
+  profile fingerprint is misbehaving. Revisit once it is enrolled on both sides.
 
 ## Not planned
 
