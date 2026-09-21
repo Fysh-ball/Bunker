@@ -138,10 +138,16 @@ changing the VPN, debugging.
 
 ## Loose ends
 
-- GitHub Sponsors is not switched on for the account, so `/sponsors/Fysh-ball`
-  redirects to the plain profile and that row ships hidden. Switch it on and fill
-  in `settings_support_github_url`. There is no Liberapay account, so that row is
-  hidden too.
+- GitHub Sponsors is applied for but not live, so `/sponsors/Fysh-ball` still
+  redirects to the plain profile and that row ships hidden. The signup form was
+  filed on 2026-09-21 (contact admin@fysh.site, Canada, bank account payouts) and
+  two steps remain: a Stripe identity check that needs photo ID, then Publish,
+  which stays greyed out until the identity check clears. Deliberately parked
+  there: the ID check was more than the row is worth for now. If it is ever
+  finished, `settings_support_github_url` takes
+  `https://github.com/sponsors/Fysh-ball` and the row unhides itself. There is no
+  Liberapay account, so that row is hidden too. Monero and Bitcoin are live and
+  carry the whole Support section in the meantime.
 - Tailscale holds the work profile's single VPN slot, so the per app network block
   stands down there and says so. That trade was made deliberately.
 - The freeze list still names `com.apkmirror.helper.prod` and
