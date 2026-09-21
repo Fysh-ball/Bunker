@@ -1,19 +1,49 @@
 <resources>
     <!-- Base application theme. -->
-    <style name="AppTheme.Base" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimary</item>
-        <item name="colorAccent">@color/colorAccent</item>
-        <item name="colorOnPrimary">@color/colorTextPrimary</item>
+    <!--
+      Fork change: the parent moved from Theme.AppCompat.DayNight to Material 3.
+
+      The Material 3 library was already a dependency and already linked; nothing in the
+      theme used it. Every widget therefore rendered with Material 2 metrics on a palette
+      that abused Material 2 names: colorPrimary held a window background rather than a
+      brand accent, which is why several items below had to be overridden by hand. M3
+      assigns those to roles, so the overrides are deleted rather than translated.
+
+      The colour roles below are the app's own and are not wallpaper derived, so Bunker
+      looks the same on every phone. See values/colors_m3.xml.
+    -->
+    <style name="AppTheme.Base" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/md_primary</item>
+        <item name="colorOnPrimary">@color/md_on_primary</item>
+        <item name="colorPrimaryContainer">@color/md_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/md_on_primary_container</item>
+
+        <item name="colorSecondary">@color/md_secondary</item>
+        <item name="colorOnSecondary">@color/md_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/md_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/md_on_secondary_container</item>
+
+        <item name="colorTertiary">@color/md_tertiary</item>
+        <item name="colorOnTertiary">@color/md_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/md_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/md_on_tertiary_container</item>
+
+        <item name="android:colorBackground">@color/md_background</item>
+        <item name="colorOnBackground">@color/md_on_background</item>
+        <item name="colorSurface">@color/md_surface</item>
+        <item name="colorOnSurface">@color/md_on_surface</item>
+        <item name="colorSurfaceVariant">@color/md_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/md_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/md_surface_container</item>
+        <item name="colorOutline">@color/md_outline</item>
+        <item name="colorOutlineVariant">@color/md_outline_variant</item>
+
+        <item name="colorError">@color/md_error</item>
+        <item name="colorOnError">@color/md_on_error</item>
+        <item name="colorErrorContainer">@color/md_error_container</item>
+        <item name="colorOnErrorContainer">@color/md_on_error_container</item>
+
         <item name="windowActionModeOverlay">true</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:colorBackground">@color/colorPrimary</item>
-        <item name="android:textColor">@color/colorTextPrimary</item>
-        <item name="android:textColorSecondary">@color/colorTextSecondary</item>
-        <item name="android:itemBackground">@color/colorPrimary</item>
-        <item name="android:listViewStyle">@style/ListViewTheme</item>
-        <item name="android:alertDialogTheme">@style/AlertDialogTheme</item>
     </style>
 
     <style name="AppTheme.Override" parent="AppTheme.Base">
@@ -24,26 +54,15 @@
         <!-- Empty; override from specific styles -->
     </style>
 
-    <!-- Themes for dialogs and context menus -->
-    <style name="ListViewTheme" parent="@android:style/Widget.ListView">
-        <item name="android:background">@color/colorPrimary</item>
-    </style>
+    <!--
+      ListViewTheme, AlertDialogTheme and AlertDialogTitleTextStyle are gone. All three
+      existed to paint @color/colorPrimary as a background, which was the Material 2
+      workaround for not having surface roles. Material 3 supplies those surfaces, and
+      re-asserting a flat colour over them is what produced the untonal look.
+    -->
 
-    <style name="AlertDialogTheme" parent="Theme.AppCompat.DayNight.Dialog.Alert">
-        <item name="android:background">@color/colorPrimary</item>
-        <item name="android:headerBackground">@color/colorPrimary</item>
-        <item name="android:windowTitleStyle">@style/AlertDialogTitleTextStyle</item>
-    </style>
-
-    <style name="AlertDialogTitleTextStyle" parent="TextAppearance.AppCompat.Title">
-        <item name="android:background">@color/colorPrimary</item>
-    </style>
-
-    <!-- Theme for ActionBar -->
-    <!-- Display the text as accent color -->
-    <style name="ToolbarTheme" parent="ThemeOverlay.AppCompat.ActionBar">
-        <item name="android:textColorPrimary">@color/colorAccent</item>
-    </style>
+    <!-- Toolbar text follows the surface role rather than being forced to the accent. -->
+    <style name="ToolbarTheme" parent="ThemeOverlay.Material3.Toolbar.Surface" />
 
     <!-- For DummyActivity -->
     <style name="Theme.AppCompat.Translucent.NoTitleBar" parent="Theme.AppCompat.Light.NoActionBar">

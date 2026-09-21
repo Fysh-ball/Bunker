@@ -1,17 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Fork change: the row carries a state chip, and its colours come from theme attributes
+  rather than from fixed hex.
+
+  Upstream never needed a state chip: freezing meant setApplicationHidden, and a hidden app
+  simply vanished from the launcher, so its state was self evident. This fork freezes by
+  suspending instead, precisely so the icon and its folder survive, which means the one fact
+  the user cares about, is this app asleep, had no representation anywhere in the UI.
+
+  The fixed colours went the same way: colorTextPrimary was #333333 against a window
+  background that Material 3 now tones per surface, so the pair drifted apart as soon as the
+  theme moved.
+-->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:clickable="true"
-    android:foreground="?android:attr/selectableItemBackground"
+    android:foreground="?attr/selectableItemBackground"
     android:layout_width="match_parent"
-    android:layout_height="80dp">
+    android:layout_height="72dp">
 
     <ImageView
         android:id="@+id/list_app_icon"
         android:scaleType="fitCenter"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_margin="16dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="16dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
@@ -19,44 +32,67 @@
     <TextView
         android:id="@+id/list_app_title"
         android:layout_width="0dp"
-        android:layout_height="24dp"
-        android:layout_marginTop="16dp"
+        android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="0dp"
-        android:textColor="@color/colorTextPrimary"
-        android:ellipsize="marquee"
+        android:layout_marginEnd="8dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+        android:textColor="?attr/colorOnSurface"
         app:layout_constraintStart_toEndOf="@id/list_app_icon"
+        app:layout_constraintEnd_toStartOf="@id/list_app_state"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintBottom_toTopOf="@id/list_app_package"
+        app:layout_constraintVertical_chainStyle="packed" />
 
     <TextView
         android:id="@+id/list_app_package"
         android:layout_width="0dp"
-        android:layout_height="24dp"
-        android:layout_marginTop="0dp"
+        android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="16dp"
-        android:textColor="@color/colorTextSecondary"
-        android:ellipsize="marquee"
+        android:layout_marginEnd="8dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintStart_toEndOf="@id/list_app_icon"
+        app:layout_constraintEnd_toStartOf="@id/list_app_state"
         app:layout_constraintTop_toBottomOf="@id/list_app_title"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!--
+      Asleep, hidden or offline. Gone when the app is simply awake and unrestricted: a chip
+      on every row would say nothing, and the point is that the restricted ones stand out.
+    -->
+    <TextView
+        android:id="@+id/list_app_state"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="16dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp"
+        android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+        android:background="@drawable/bg_state_chip"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/list_app_select_order"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
 
     <TextView
         android:id="@+id/list_app_select_order"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:layout_marginTop="28dp"
         android:layout_marginEnd="16dp"
-        android:textColor="@color/colorPrimary"
+        android:textColor="?attr/colorOnPrimary"
         android:textStyle="bold"
         android:background="@drawable/circle_accent"
         android:gravity="center"
         android:textSize="12sp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

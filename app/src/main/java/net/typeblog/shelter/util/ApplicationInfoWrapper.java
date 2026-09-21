@@ -71,6 +71,20 @@ public class ApplicationInfoWrapper implements Parcelable {
         return mIsHidden;
     }
 
+    // Fork addition. Suspension is how this fork freezes: the app stays installed and keeps
+    // its launcher icon, so the folder it sits in survives, and it is simply not runnable.
+    // That is the state the user actually puts apps into, and until now nothing in the UI
+    // could see it.
+    //
+    // No new field and no parcel change: PackageManager already sets FLAG_SUSPENDED on the
+    // ApplicationInfo this wrapper is built around, so the answer travels with the object
+    // that is already being passed across the profile boundary. mIsHidden needs its own
+    // field only because hiding is not represented in ApplicationInfo at all.
+    public boolean isSuspended() {
+        return mInfo != null
+                && (mInfo.flags & ApplicationInfo.FLAG_SUSPENDED) != 0;
+    }
+
     public ApplicationInfo getInfo() {
         return mInfo;
     }

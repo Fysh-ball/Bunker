@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material 3 colour roles for Bunker, dark scheme. See values/colors_m3.xml. -->
+<resources>
+    <color name="md_primary">#4EDBCE</color>
+    <color name="md_on_primary">#003733</color>
+    <color name="md_primary_container">#005049</color>
+    <color name="md_on_primary_container">#6FF7EA</color>
+
+    <color name="md_secondary">#B1CCC8</color>
+    <color name="md_on_secondary">#1C3532</color>
+    <color name="md_secondary_container">#334B48</color>
+    <color name="md_on_secondary_container">#CCE8E4</color>
+
+    <color name="md_tertiary">#AECAE9</color>
+    <color name="md_on_tertiary">#16324C</color>
+    <color name="md_tertiary_container">#2E4964</color>
+    <color name="md_on_tertiary_container">#CDE5FF</color>
+
+    <color name="md_background">#0E1514</color>
+    <color name="md_on_background">#DDE4E2</color>
+    <color name="md_surface">#0E1514</color>
+    <color name="md_on_surface">#DDE4E2</color>
+    <color name="md_surface_variant">#3F4947</color>
+    <color name="md_on_surface_variant">#BEC9C6</color>
+    <color name="md_surface_container">#1A2221</color>
+    <color name="md_outline">#899391</color>
+    <color name="md_outline_variant">#3F4947</color>
+
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+    <color name="md_error_container">#93000A</color>
+    <color name="md_on_error_container">#FFDAD6</color>
+</resources>

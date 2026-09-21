@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!--
+      The system navigation bar follows the Material 3 surface rather than a fixed colour.
+      It used to be painted @color/colorNavigationBar, the same flat fill as the old bottom
+      bar, so the two disagreed as soon as the app bar became a toned surface.
+      windowLightNavigationBar is dropped with it: it was hardcoded true, which put dark
+      system icons on a dark bar in the night theme.
+    -->
     <style name="AppTheme.Override" parent="AppTheme.Base">
-        <item name="android:navigationBarColor">@color/colorNavigationBar</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">@color/md_surface_container</item>
     </style>
 </resources>

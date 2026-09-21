@@ -16,6 +16,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
+
 import net.typeblog.shelter.R;
 import net.typeblog.shelter.services.ILoadIconCallback;
 import net.typeblog.shelter.services.IShelterService;
@@ -34,6 +36,7 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHold
         private TextView mPackage;
         // This text view shows the order of all selected items
         private TextView mSelectOrder;
+        private TextView mState;
         int mIndex = -1;
         ViewHolder(View view) {
             super(view);
@@ -41,6 +44,7 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHold
             mTitle = view.findViewById(R.id.list_app_title);
             mPackage = view.findViewById(R.id.list_app_package);
             mSelectOrder = view.findViewById(R.id.list_app_select_order);
+            mState = view.findViewById(R.id.list_app_state);
             view.setOnClickListener((v) -> onClick());
             if (mAllowMultiSelect) {
                 view.setOnLongClickListener((v) -> onLongClick());
@@ -146,6 +150,31 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHold
             mSelectOrder.setVisibility(View.GONE);
         }
 
+        // Fork addition: say which of the two sleep states an app is in, if either.
+        //
+        // The label used to be smuggled into the title with String.format, which meant the
+        // app's own name shifted position between states and could be truncated by a
+        // decoration rather than by its own length. It also had no way to say "suspended",
+        // which is the state this fork actually puts apps into.
+        //
+        // Hidden is checked first and wins the chip when an app is somehow both. They are
+        // independent flags on the same package, and hidden is the more severe of the two:
+        // a hidden app is gone from the launcher entirely, so reporting it as merely asleep
+        // would understate what the user is looking at.
+        void bindState(ApplicationInfoWrapper info) {
+            if (info.isHidden()) {
+                mState.setText(R.string.app_state_hidden);
+                mState.setTextColor(MaterialColors.getColor(mState, com.google.android.material.R.attr.colorError));
+                mState.setVisibility(View.VISIBLE);
+            } else if (info.isSuspended()) {
+                mState.setText(R.string.app_state_asleep);
+                mState.setTextColor(MaterialColors.getColor(mState, com.google.android.material.R.attr.colorOnSurfaceVariant));
+                mState.setVisibility(View.VISIBLE);
+            } else {
+                mState.setVisibility(View.GONE);
+            }
+        }
+
         // Set the background when not in the selected state
         void setUnselectedBackground() {
             if (!mList.get(mIndex).isHidden()) {
@@ -165,12 +194,8 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHold
                 ApplicationInfoWrapper info = mList.get(mIndex);
                 mPackage.setText(info.getPackageName());
 
-                if (info.isHidden()) {
-                    String label = String.format(mLabelDisabled, info.getLabel());
-                    mTitle.setText(label);
-                } else {
-                    mTitle.setText(info.getLabel());
-                }
+                mTitle.setText(info.getLabel());
+                bindState(info);
 
                 // Special logic when in multi-select mode and this item is selected
                 if (mMultiSelectMode && mSelectedIndices.contains(mIndex)) {
@@ -227,7 +252,6 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHold
     private String mSearchQuery = null;
     private IShelterService mService;
     private Drawable mDefaultIcon;
-    private String mLabelDisabled;
     private Map<String, Bitmap> mIconCache = new HashMap<>();
     private ContextMenuHandler mContextMenuHandler = null;
     private ActionModeHandler mActionModeHandler = null;
@@ -322,9 +346,6 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHold
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup viewGroup, int i) {
-        if (mLabelDisabled == null) {
-            mLabelDisabled = viewGroup.getContext().getString(R.string.list_item_disabled);
-        }
         LayoutInflater inflater = LayoutInflater.from(viewGroup.getContext());
         View view = inflater.inflate(R.layout.app_list_item, viewGroup, false);
         ViewHolder vh = new ViewHolder(view);
