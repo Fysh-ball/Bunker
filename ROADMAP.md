@@ -158,3 +158,11 @@ with an ordinary phone can run this.
 
 **Telemetry.** There is none and there will be none. No analytics library, no
 crash reporter, no network calls of our own.
+- One UI's "Put unused apps to sleep" deep sleeps the main profile copy of Bunker
+  about eighty seconds after it leaves the foreground, and a deep slept package is
+  `DISABLED_UNTIL_USED`, so `CrossProfileDocumentsProvider` stops resolving and File
+  Shuttle silently dies: the Bunker root disappears from the Documents UI drawer and
+  anything already open says "Can't load content at the moment". The app cannot
+  exempt itself. Bunker was added to Settings > Battery > Background usage limits >
+  Never auto sleeping apps on 2026-09-21. Worth a line in the File Shuttle summary so
+  the next person does not debug the provider.
