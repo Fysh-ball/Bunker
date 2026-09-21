@@ -2,17 +2,22 @@ package net.typeblog.shelter.services;
 
 import android.app.Activity;
 import android.app.Service;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.view.accessibility.AccessibilityManager;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.Nullable;
 
@@ -30,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class ShelterService extends Service {
@@ -324,7 +330,76 @@ public class ShelterService extends Service {
             if (!mIsProfileOwner) return null;
             return NetworkBlockService.findConflictingVpn(ShelterService.this);
         }
+
+        // Fork additions. A keyboard and an accessibility service both see everything that
+        // happens on screen, so an app installed inside the profile can read what is typed
+        // there. The profile owner decides which non-system ones are allowed to.
+        //
+        // Only non-system providers are listed: the platform always permits its own and
+        // silently ignores any attempt to revoke them, so offering them would be a lie.
+        @Override
+        public List<String> getInputMethodPackages() throws RemoteException {
+            if (!mIsProfileOwner) return new ArrayList<>();
+            Set<String> packages = new HashSet<>();
+            for (InputMethodInfo info : getSystemService(InputMethodManager.class).getInputMethodList()) {
+                if (isSystem(info.getServiceInfo().applicationInfo)) continue;
+                packages.add(info.getPackageName());
+            }
+            return new ArrayList<>(packages);
+        }
+
+        @Override
+        public List<String> getAccessibilityPackages() throws RemoteException {
+            if (!mIsProfileOwner) return new ArrayList<>();
+            Set<String> packages = new HashSet<>();
+            for (AccessibilityServiceInfo info : getSystemService(AccessibilityManager.class)
+                    .getInstalledAccessibilityServiceList()) {
+                ServiceInfo service = info.getResolveInfo().serviceInfo;
+                if (isSystem(service.applicationInfo)) continue;
+                packages.add(service.packageName);
+            }
+            return new ArrayList<>(packages);
+        }
+
+        // Null is the platform's resting state: no restriction at all. It is not an error
+        // and not an empty list, and the difference matters, so it is passed through as is.
+        @Override
+        public List<String> getPermittedInputMethods() throws RemoteException {
+            if (!mIsProfileOwner) return null;
+            return mPolicyManager.getPermittedInputMethods(mAdminComponent);
+        }
+
+        // Returns whether the platform accepted it. It refuses while a keyboard outside the
+        // list is still enabled in the profile, and that answer has to reach the UI: a tick
+        // that appears on a refusal shows a lock that is not there.
+        @Override
+        public boolean setPermittedInputMethods(List<String> packages) throws RemoteException {
+            if (!mIsProfileOwner)
+                throw new IllegalStateException("Cannot set permitted input methods without being profile owner");
+            return mPolicyManager.setPermittedInputMethods(mAdminComponent, packages);
+        }
+
+        @Override
+        public List<String> getPermittedAccessibilityServices() throws RemoteException {
+            if (!mIsProfileOwner) return null;
+            return mPolicyManager.getPermittedAccessibilityServices(mAdminComponent);
+        }
+
+        // Same refusal rule as the keyboards: rejected while a non-system accessibility
+        // service outside the list is still switched on inside the profile.
+        @Override
+        public boolean setPermittedAccessibilityServices(List<String> packages) throws RemoteException {
+            if (!mIsProfileOwner)
+                throw new IllegalStateException("Cannot set permitted accessibility services without being profile owner");
+            return mPolicyManager.setPermittedAccessibilityServices(mAdminComponent, packages);
+        }
+
     };
+
+    // A system provider cannot be revoked, so it must never be offered as revocable.
+    private static boolean isSystem(ApplicationInfo info) {
+        return (info.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+    }
 
     @Override
     public void onCreate() {

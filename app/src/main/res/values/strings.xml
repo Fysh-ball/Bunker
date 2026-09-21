@@ -79,6 +79,11 @@
     <string name="settings_auto_freeze_delay">Auto Freeze Delay</string>
     <string name="settings_dont_freeze_foreground">Skip Foreground Apps</string>
     <string name="settings_dont_freeze_foreground_desc">Do NOT freeze foreground apps (with visible activity) when you lock your screen. This can be useful for apps like music players, but you\'ll need to manually freeze them through \"Batch Freeze Shortcut\" afterwards.</string>
+    <!-- Fork additions: who may watch the screen inside the profile. Copy names what the
+         thing can do, not which platform list it lands in. -->
+    <string name="allow_as_keyboard">Allow as a keyboard</string>
+    <string name="allow_to_control">Allow to read and control the screen</string>
+    <string name="permitted_change_failed">Could not change that. Switch the bunker off this keyboard or service first, then try again.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_source_code">Source Code</string>

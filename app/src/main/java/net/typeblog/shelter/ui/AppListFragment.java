@@ -63,6 +63,8 @@ public class AppListFragment extends BaseFragment {
     private static final int MENU_ITEM_ALLOW_CROSS_PROFILE_WIDGET = 10008;
     private static final int MENU_ITEM_ALLOW_CROSS_PROFILE_INTERACTION = 10009;
     private static final int MENU_ITEM_BLOCK_NETWORK = 10010;
+    private static final int MENU_ITEM_ALLOW_KEYBOARD = 10011;
+    private static final int MENU_ITEM_ALLOW_CONTROL = 10012;
 
     private IShelterService mService = null;
     private boolean mIsRemote = false;
@@ -77,6 +79,14 @@ public class AppListFragment extends BaseFragment {
     // Packages allowed to interact across profiles
     private Set<String> mCrossProfilePackages = new HashSet<>();
     private Set<String> mNetworkBlockedPackages = new HashSet<>();
+    // Which non-system keyboards / accessibility services the profile has installed, and
+    // which of them it currently permits. The permitted sets are normalised on read: the
+    // platform's "no restriction" null becomes "all of them", so a tick means allowed and
+    // an empty set means nothing outside the system is.
+    private Set<String> mInputMethodPackages = new HashSet<>();
+    private Set<String> mAccessibilityPackages = new HashSet<>();
+    private Set<String> mPermittedInputMethods = new HashSet<>();
+    private Set<String> mPermittedAccessibility = new HashSet<>();
     // Non-null when another VPN holds the work profile, naming it. Read with the app
     // list so the context menu can say why the toggle will not work.
     private String mVpnConflict = null;
@@ -235,6 +245,20 @@ public class AppListFragment extends BaseFragment {
                         } catch (RemoteException | IllegalStateException e) {
                             Log.w(TAG, "could not read the network block list: " + e.getMessage());
                         }
+
+                        // Read separately for the same reason as the block list above.
+                        try {
+                            mInputMethodPackages.clear();
+                            mAccessibilityPackages.clear();
+                            mInputMethodPackages.addAll(mService.getInputMethodPackages());
+                            mAccessibilityPackages.addAll(mService.getAccessibilityPackages());
+                            mPermittedInputMethods = permittedOrAll(
+                                    mService.getPermittedInputMethods(), mInputMethodPackages);
+                            mPermittedAccessibility = permittedOrAll(
+                                    mService.getPermittedAccessibilityServices(), mAccessibilityPackages);
+                        } catch (RemoteException | IllegalStateException e) {
+                            Log.w(TAG, "could not read the permitted keyboard / accessibility lists: " + e.getMessage());
+                        }
                     }
 
                     if (mIsRemote) {
@@ -349,6 +373,20 @@ public class AppListFragment extends BaseFragment {
             // a block OFF has to keep working so nobody gets stuck with a blocked app.
             if (mVpnConflict != null && !blockNetwork.isChecked()) {
                 blockNetwork.setTitle(R.string.block_network_unavailable);
+            }
+
+            // Only on apps that actually provide one. Every other app would get a control
+            // that does nothing, and a system keyboard cannot be revoked at all, so those
+            // are not in these sets either.
+            if (mInputMethodPackages.contains(mSelectedApp.getPackageName())) {
+                MenuItem allowKeyboard = menu.add(Menu.NONE, MENU_ITEM_ALLOW_KEYBOARD, Menu.NONE, R.string.allow_as_keyboard);
+                allowKeyboard.setCheckable(true);
+                allowKeyboard.setChecked(mPermittedInputMethods.contains(mSelectedApp.getPackageName()));
+            }
+            if (mAccessibilityPackages.contains(mSelectedApp.getPackageName())) {
+                MenuItem allowControl = menu.add(Menu.NONE, MENU_ITEM_ALLOW_CONTROL, Menu.NONE, R.string.allow_to_control);
+                allowControl.setCheckable(true);
+                allowControl.setChecked(mPermittedAccessibility.contains(mSelectedApp.getPackageName()));
             }
 
             menu.add(Menu.NONE, MENU_ITEM_CREATE_UNFREEZE_SHORTCUT, Menu.NONE, R.string.create_unfreeze_shortcut);
@@ -487,6 +525,24 @@ public class AppListFragment extends BaseFragment {
                 }
                 return true;
             }
+            case MENU_ITEM_ALLOW_KEYBOARD: {
+                boolean newState = !item.isChecked();
+                Set<String> updated = withSelectedApp(mPermittedInputMethods, newState);
+                if (setPermitted(updated, mInputMethodPackages, true)) {
+                    mPermittedInputMethods = updated;
+                    item.setChecked(newState);
+                }
+                return true;
+            }
+            case MENU_ITEM_ALLOW_CONTROL: {
+                boolean newState = !item.isChecked();
+                Set<String> updated = withSelectedApp(mPermittedAccessibility, newState);
+                if (setPermitted(updated, mAccessibilityPackages, false)) {
+                    mPermittedAccessibility = updated;
+                    item.setChecked(newState);
+                }
+                return true;
+            }
             case MENU_ITEM_ALLOW_CROSS_PROFILE_INTERACTION: {
                 boolean newState = !item.isChecked();
                 if (newState) {
@@ -505,6 +561,47 @@ public class AppListFragment extends BaseFragment {
         }
 
         return super.onContextItemSelected(item);
+    }
+
+    // The platform reports "no restriction" as null rather than as the full list. Treating
+    // that as an empty set would render every keyboard as already blocked, which is the
+    // exact opposite of the state it describes.
+    private static Set<String> permittedOrAll(List<String> permitted, Set<String> all) {
+        return permitted == null ? new HashSet<>(all) : new HashSet<>(permitted);
+    }
+
+    private Set<String> withSelectedApp(Set<String> current, boolean present) {
+        Set<String> updated = new HashSet<>(current);
+        if (present) {
+            updated.add(mSelectedApp.getPackageName());
+        } else {
+            updated.remove(mSelectedApp.getPackageName());
+        }
+        return updated;
+    }
+
+    // Returns whether the work profile took it, and only then may the caller adopt the new
+    // set. The platform refuses while something outside the list is still switched on over
+    // there, so a tick applied first would claim a lock that was never granted.
+    //
+    // Sending null when nothing is excluded restores the platform's unrestricted state
+    // rather than pinning today's list. Pinning it would quietly block the next keyboard
+    // the user installs, which is not what ticking everything back on asked for.
+    private boolean setPermitted(Set<String> updated, Set<String> all, boolean inputMethods) {
+        List<String> payload = updated.containsAll(all) ? null : new ArrayList<>(updated);
+        boolean accepted;
+        try {
+            accepted = inputMethods
+                    ? mService.setPermittedInputMethods(payload)
+                    : mService.setPermittedAccessibilityServices(payload);
+        } catch (RemoteException | IllegalStateException e) {
+            Log.w(TAG, "could not change the permitted list: " + e.getMessage());
+            accepted = false;
+        }
+        if (!accepted) {
+            Toast.makeText(getContext(), R.string.permitted_change_failed, Toast.LENGTH_LONG).show();
+        }
+        return accepted;
     }
 
     void installOrUninstall(final ApplicationInfoWrapper app, final boolean isInstall) {
