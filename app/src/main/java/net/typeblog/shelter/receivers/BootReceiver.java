@@ -10,6 +10,8 @@ import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.util.Log;
 
+import androidx.core.content.ContextCompat;
+
 import net.typeblog.shelter.services.FreezeService;
 import net.typeblog.shelter.util.LocalStorageManager;
 
@@ -115,7 +117,7 @@ public class BootReceiver extends BroadcastReceiver {
         LocalStorageManager storage = LocalStorageManager.getInstance();
 
         if (storage.getStringList(LocalStorageManager.PREF_MANAGED_FREEZE_LIST).length > 0) {
-            context.startForegroundService(new Intent(context, FreezeService.class));
+            ContextCompat.startForegroundService(context, new Intent(context, FreezeService.class));
         }
 
         // NetworkBlockService is deliberately NOT started here. A BOOT_COMPLETED receiver

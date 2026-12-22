@@ -163,9 +163,13 @@
 
         <!-- Core service running on both the main profile and the work profile -->
         <!-- Actions like cloning / freezing apps will be performed by this service -->
+        <!-- systemExempted is allowed without an alarm permission because Bunker is the
+             profile owner. Lint cannot see that, so its check is switched off here and on
+             FreezeService below. -->
         <service android:name=".services.ShelterService"
                 android:exported="true"
                 android:foregroundServiceType="systemExempted"
+                tools:ignore="ForegroundServicePermission"
                 android:permission="android.permission.BIND_DEVICE_ADMIN"/>
 
         <!-- Service to forward file information between profiles -->
@@ -197,7 +201,8 @@
         </service>
 
         <service android:name=".services.FreezeService"
-            android:foregroundServiceType="systemExempted" />
+            android:foregroundServiceType="systemExempted"
+            tools:ignore="ForegroundServicePermission" />
 
         <!-- Payment stub service -->
         <service android:name=".services.PaymentStubService"

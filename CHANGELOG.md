@@ -1,3 +1,20 @@
+1.0.0 (1000)
+===
+
+The first Bunker release. Entries below this one are Shelter's, which Bunker is forked from.
+
+- Apps on your Auto Freeze list now sleep each time the screen goes off and wake when you unlock. Run Batch Freeze once to start it.
+- Batch Freeze suspends apps instead of hiding them, so their icons stay in place in the launcher.
+- The app list shows which apps are asleep or hidden.
+- New switch to block one app's internet. It uses the work profile's only VPN slot, so it does not work next to a VPN inside that profile. Not yet confirmed on a phone.
+- New switches for which installed keyboards and accessibility services may be used in the work profile.
+- The freeze, hide and internet lists can be set over adb.
+- The work profile can be reached over adb. Android turns this off by default.
+- Samsung Keyboard is removed from the work profile.
+- New name, icon, colours and application id. Bunker cannot update an installed Shelter.
+- New "Support us" section in Settings.
+- Freezing the Auto Freeze list no longer crashes on Android 7.
+
 1.9.1 (445)
 ===
 

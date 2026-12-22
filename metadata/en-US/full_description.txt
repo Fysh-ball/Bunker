@@ -5,13 +5,17 @@ Setting up a work profile makes the app that did it the profile owner, which car
 What it does today:
 
 - Isolates apps inside a work profile, or runs a second copy of an app you already have
-- Sleeps managed apps when the screen goes off and wakes them when you unlock, so nothing in the profile runs while your phone is in your pocket
+- Puts the apps on your Auto Freeze list to sleep when the screen goes off and wakes them when you unlock. Run Batch Freeze once to start it
 - Sleeps apps by suspending rather than hiding them, so your launcher keeps the icon and your folders stay as you arranged them
 - Hides chosen apps completely, for the ones whose presence on screen is itself the problem
+- Lets you decide which installed keyboards and accessibility services may be used in the profile
+- Blocks one app's internet with a switch. This is new and not yet confirmed on a phone, and it cannot be used next to a VPN inside the work profile
 - Blocks the work profile from being searched for contacts by the rest of the phone
 
 No root. No Shizuku. No privileged permissions. No proprietary dependencies. No analytics, no crash reporting, and no network connections of its own.
 
 Bunker is a fork of Shelter by PeterCxy, under the same GPL-3.0 license, and most of this code is still his work.
+
+Good to know before you install: Bunker removes Samsung Keyboard from the work profile, so install another keyboard there first if it is the one you use. It also lets a computer you have allowed over USB debugging manage the work profile.
 
 Note that Bunker depends on the work profile feature of Android, so any work profile bug in the system you are running affects Bunker too, and Bunker can only be as secure as that implementation.

@@ -2,60 +2,60 @@
 
 Bunker turns Android's work profile into a privacy tool rather than a filing
 cabinet. Apps you do not trust go in, and while they are in there you decide
-what they may run, what they may see and, soon, whether they get a network at
-all.
+when they may run and what they may see.
 
 It is a fork of [Shelter](https://gitea.angry.im/PeterCxy/Shelter) by PeterCxy,
 GPL-3.0 like its parent.
+
+## What differs from Shelter
+
+The main differences, compared with Shelter's source in December 2026.
+
+| | Shelter | Bunker |
+| --- | --- | --- |
+| **Automatic freezing** | Freezes the Auto Freeze apps you opened with "Unfreeze & Launch", after a delay you choose. They stay frozen until you unfreeze them. | Also puts every app on your Auto Freeze list to sleep each time the screen goes off, and wakes them when you unlock. Starts after your first Batch Freeze. |
+| **What Batch Freeze does to the icon** | The app is hidden, so its icon leaves the launcher. | The app is suspended. The icon stays, greyed out, so folders keep their place. |
+| **Blocking one app's internet** | Not included. | A switch per app. New, and not yet confirmed on a phone. |
+| **Keyboards and accessibility services in the profile** | No switch in the app. | A switch for each one you install, so you decide which may see what you type. |
+| **Setting the lists from a computer** | Not included. | The freeze, hide and internet lists can be set over adb. |
+| **adb access to the work profile** | Android's default, which is off. | Turned on, so the profile can be managed over adb. |
+| **Samsung Keyboard** | Left alone. | Removed from the work profile. Install another keyboard there first if it is the one you use. |
+| **Colours** | Follows your wallpaper on Android 12 and later. | One fixed palette. |
+| **Where to get it** | F-Droid, or the author's own repository. | This repository's releases page. |
+
+Bunker has its own application id and signing key, so it can be installed next to
+Shelter and neither will try to update the other. Android normally allows one
+work profile at a time, so only one of them can be set up and in use.
+
+**One VPN per profile.** Blocking an app's internet uses the work profile's only
+VPN slot. If you already run a VPN inside the work profile, Bunker leaves it
+alone and refuses the block. A VPN in your personal profile is a separate slot
+and is unaffected.
+
+## Why a fork
+
+Shelter's author describes it as being in maintenance mode: kept working on new
+Android versions, with few new features planned. Bunker starts from a different
+premise. Setting up a work profile makes your app the **profile owner**, and a
+profile owner can do a great deal more than hold apps: pin permissions so an app
+cannot ask its way past them, force an always-on VPN, disable the camera or
+screenshots for everything inside. That is what Bunker sets out to offer.
+
+No root, no Shizuku, no privileged permissions, no proprietary dependency, and
+no telemetry of any kind.
+
+[ROADMAP.md](ROADMAP.md) has what comes next and, more usefully, what has been
+verified against the SDK versus what still has to be measured on a handset.
 
 ## Who maintains this
 
 Bunker is maintained by Fysh-ball. Contact: bunker@fysh.site, or open an issue.
 
-Shelter has been in declared maintenance mode for a while: one commit in 2026
-and none in 2025, and its README says plainly that the author does not intend to
-add much, because the work profile API is a fixed surface. That is an honest and
-reasonable position for a container.
-
-Bunker starts from a different premise. Setting up a work profile makes your app
-the **profile owner**, and a profile owner can do a great deal more than hold
-apps: pin permissions so an app cannot ask its way past them, force an always-on
-VPN that apps cannot escape, disable the camera or screenshots for everything
-inside. Almost none of that is exposed by any work-profile app today. That is
-the gap Bunker is for.
-
-No root, no Shizuku, no privileged permissions, no proprietary dependency, and
-no telemetry of any kind.
-
-## What is different from Shelter today
-
-- **Managed apps sleep with the screen.** They suspend when the screen goes off
-  and come back when you unlock, not when the screen merely lights up for a
-  notification. Upstream freezes only what you launched, and leaves it frozen
-  until you unfreeze it by hand.
-- **Sleeping keeps the icon.** Suspension leaves the app installed and visible
-  but greyed and unlaunchable, so your launcher is never told the app went away
-  and folder placement survives. Apps named in the hide list still disappear
-  completely, for the ones whose presence on screen is itself the problem.
-- **The lists can be set from adb**, because marking 57 apps by hand is 57 long
-  presses.
-- **Per app internet cut off.** Any managed app can be taken off the network
-  while staying installed and usable. It is enforced by the routing table, not
-  by asking the app nicely, and the app cannot switch it off.
-  Android allows one VPN per profile, so if you already run a VPN inside your
-  work profile that app owns the slot and Bunker will refuse the cut off rather
-  than take the slot and drop your tunnel. A VPN in your personal profile is a
-  separate slot and is unaffected.
-- **Different application id and signing key**, so Bunker and Shelter can be
-  installed side by side and neither will try to update the other.
-
-[ROADMAP.md](ROADMAP.md) has what comes next and, more usefully, what has been
-verified against the SDK versus what still has to be measured on a handset.
-
 ## Installing
 
-Bunker will be submitted to F-Droid. Until it is listed, take the APK from the
-releases page.
+Take the APK from the
+[releases page](https://github.com/Fysh-ball/Bunker/releases). Bunker is not on
+F-Droid yet.
 
 You cannot switch between builds signed with different keys without
 uninstalling first, and uninstalling Bunker means losing the work profile and
@@ -63,15 +63,27 @@ everything in it.
 
 ## Building
 
-    ./gradlew assembleDebug
+You need JDK 21 and the Android SDK with platform 35 and build tools
+35.0.0. Point `ANDROID_HOME` at the SDK.
 
-A release build needs signing details in `local.properties`, which is
-gitignored and must stay that way:
+    git clone --recurse-submodules https://github.com/Fysh-ball/Bunker.git
+    cd Bunker
+    ./gradlew assembleRelease
+
+That gives an unsigned APK in `app/build/outputs/apk/release/`. To have the build
+sign it, put the details in `local.properties`, which is gitignored and must stay
+that way:
 
     KEYSTORE_PATH=/path/to/your.jks
     KEYSTORE_PASSWORD=...
     KEY_ALIAS=...
     KEY_PASSWORD=...
+
+Every release needs the same key. Android refuses an update signed with a
+different one.
+
+`./gradlew assembleDebug` builds a debug version. `./gradlew
+:app:testReleaseUnitTest :app:lintRelease` runs the tests and lint.
 
 The Java package is still `net.typeblog.shelter` even though the application id
 is `site.fysh.bunker`. That is deliberate: the package is a class namespace, not
@@ -90,11 +102,11 @@ an identity, and keeping it means upstream fixes still rebase cleanly.
 ## Credit
 
 Shelter is PeterCxy's work and most of this codebase is still his. If you find
-Bunker useful, [his Patreon](https://www.patreon.com/PeterCxy) is the right
-place to say so; this fork takes no money.
+Bunker useful, [his Patreon](https://www.patreon.com/PeterCxy) is a good place
+to say so. Bunker's own support links are in the app under Settings, including
+[Ko-fi](https://ko-fi.com/fysh_yum).
 
-Translations came with the fork and are credited to Shelter's translators on
-[Weblate](https://weblate.typeblog.net/projects/shelter/shelter/).
+Most translations came with the fork, thanks to Shelter's translators.
 
 ## License
 
