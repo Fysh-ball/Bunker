@@ -7,6 +7,13 @@ when they may run and what they may see.
 It is a fork of [Shelter](https://gitea.angry.im/PeterCxy/Shelter) by PeterCxy,
 GPL-3.0 like its parent.
 
+<p>
+<img src="metadata/en-US/images/phoneScreenshots/1.png" width="24%" alt="The app list, with four apps asleep">
+<img src="metadata/en-US/images/phoneScreenshots/2.png" width="24%" alt="The menu for one app, with Auto Freeze and Block network switched on">
+<img src="metadata/en-US/images/phoneScreenshots/3.png" width="24%" alt="The settings page">
+<img src="metadata/en-US/images/phoneScreenshots/4.png" width="24%" alt="The first page of the setup">
+</p>
+
 ## What differs from Shelter
 
 The main differences, compared with Shelter's source in December 2026.
@@ -15,7 +22,7 @@ The main differences, compared with Shelter's source in December 2026.
 | --- | --- | --- |
 | **Automatic freezing** | Freezes the Auto Freeze apps you opened with "Unfreeze & Launch", after a delay you choose. They stay frozen until you unfreeze them. | Also puts every app on your Auto Freeze list to sleep each time the screen goes off, and wakes them when you unlock. Starts after your first Batch Freeze. |
 | **What Batch Freeze does to the icon** | The app is hidden, so its icon leaves the launcher. | The app is suspended. The icon stays, greyed out, so folders keep their place. |
-| **Blocking one app's internet** | Not included. | A switch per app. New, and not yet confirmed on a phone. |
+| **Blocking one app's internet** | Not included. | A switch per app. |
 | **Keyboards and accessibility services in the profile** | No switch in the app. | A switch for each one you install, so you decide which may see what you type. |
 | **Setting the lists from a computer** | Not included. | The freeze, hide and internet lists can be set over adb. |
 | **adb access to the work profile** | Android's default, which is off. | Turned on, so the profile can be managed over adb. |

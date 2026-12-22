@@ -9,7 +9,7 @@ What it does today:
 - Sleeps apps by suspending rather than hiding them, so your launcher keeps the icon and your folders stay as you arranged them
 - Hides chosen apps completely, for the ones whose presence on screen is itself the problem
 - Lets you decide which installed keyboards and accessibility services may be used in the profile
-- Blocks one app's internet with a switch. This is new and not yet confirmed on a phone, and it cannot be used next to a VPN inside the work profile
+- Blocks one app's internet with a switch. It cannot be used next to a VPN inside the work profile
 - Blocks the work profile from being searched for contacts by the rest of the phone
 
 No root. No Shizuku. No privileged permissions. No proprietary dependencies. No analytics, no crash reporting, and no network connections of its own.
