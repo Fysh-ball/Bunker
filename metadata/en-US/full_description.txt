@@ -16,6 +16,6 @@ No root. No Shizuku. No privileged permissions. No proprietary dependencies. No 
 
 Bunker is a fork of Shelter by PeterCxy, under the same GPL-3.0 license, and most of this code is still his work.
 
-Good to know before you install: Bunker removes Samsung Keyboard from the work profile, so install another keyboard there first if it is the one you use. It also lets a computer you have allowed over USB debugging manage the work profile.
+Good to know before you install: Bunker lets a computer you have allowed over USB debugging manage the work profile.
 
 Note that Bunker depends on the work profile feature of Android, so any work profile bug in the system you are running affects Bunker too, and Bunker can only be as secure as that implementation.

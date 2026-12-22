@@ -10,7 +10,6 @@ The first Bunker release. Entries below this one are Shelter's, which Bunker is 
 - New switches for which installed keyboards and accessibility services may be used in the work profile.
 - The freeze, hide and internet lists can be set over adb.
 - The work profile can be reached over adb. Android turns this off by default.
-- Samsung Keyboard is removed from the work profile.
 - New name, icon, colours and application id. Bunker cannot update an installed Shelter.
 - New "Support us" section in Settings.
 - Freezing the Auto Freeze list no longer crashes on Android 7.

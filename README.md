@@ -19,13 +19,16 @@ The main differences, compared with Shelter's source in December 2026.
 | **Keyboards and accessibility services in the profile** | No switch in the app. | A switch for each one you install, so you decide which may see what you type. |
 | **Setting the lists from a computer** | Not included. | The freeze, hide and internet lists can be set over adb. |
 | **adb access to the work profile** | Android's default, which is off. | Turned on, so the profile can be managed over adb. |
-| **Samsung Keyboard** | Left alone. | Removed from the work profile. Install another keyboard there first if it is the one you use. |
 | **Colours** | Follows your wallpaper on Android 12 and later. | One fixed palette. |
 | **Where to get it** | F-Droid, or the author's own repository. | This repository's releases page. |
 
 Bunker has its own application id and signing key, so it can be installed next to
 Shelter and neither will try to update the other. Android normally allows one
 work profile at a time, so only one of them can be set up and in use.
+
+**A keyboard tip.** A keyboard sees everything you type. If you want one inside the
+work profile that works offline, we suggest [FUTO Keyboard](https://keyboard.futo.org/).
+It is a suggestion only: Bunker never installs or removes a keyboard on its own.
 
 **One VPN per profile.** Blocking an app's internet uses the work profile's only
 VPN slot. If you already run a VPN inside the work profile, Bunker leaves it
