@@ -1,0 +1,6 @@
+First Bunker release, forked from Shelter 1.9.1.
+
+- Auto Freeze apps sleep when the screen goes off and wake on unlock (run Batch Freeze once)
+- Frozen apps keep their launcher icon
+- Block one app's internet
+- Choose which keyboards and accessibility services may run in the profile

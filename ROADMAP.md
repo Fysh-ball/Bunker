@@ -72,10 +72,12 @@ are mutually exclusive on the same profile. Wanting both means putting the apps
 you want offline in the work profile and the VPN in the personal one, or the
 other way round.
 
-Status: written, compiles, and not yet run on a handset. The claims about
-lockdown and about always-on granting VPN consent are read off the
-documented behaviour and get confirmed on a device before this moves to
-shipped.
+Status: works on an Android 15 emulator, measured 2026-12-22, and not yet run on
+a handset. The blocked app got no reply while two other apps in the profile and
+the same app in the personal profile kept their network. The block held after
+Bunker was killed, after a reboot and after a freeze and unlock, and switching it
+off gave the network back and freed the VPN slot. It moves to shipped once a
+handset shows the same.
 
 ## Next: per app permissions that the app cannot ask its way out of
 

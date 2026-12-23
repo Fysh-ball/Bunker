@@ -583,7 +583,7 @@ public class DummyActivity extends Activity {
             // so the service can do that without asking the main profile each time.
             LocalStorageManager.getInstance()
                     .setStringList(LocalStorageManager.PREF_MANAGED_FREEZE_LIST, list);
-            startForegroundService(new Intent(this, FreezeService.class)
+            ContextCompat.startForegroundService(this, new Intent(this, FreezeService.class)
                     .setAction(FreezeService.ACTION_FREEZE_NOW));
             Toast.makeText(this, R.string.freeze_all_success, Toast.LENGTH_SHORT).show();
             finish();
