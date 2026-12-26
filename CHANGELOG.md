@@ -1,3 +1,10 @@
+1.0.1 (1001)
+===
+
+- New signing key. Android needs a fresh install: 1.0.1 cannot update an installed 1.0.0.
+- Save what is in the work profile first. It gets deleted when you remove 1.0.0.
+- No other changes.
+
 1.0.0 (1000)
 ===
 
