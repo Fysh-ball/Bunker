@@ -30,8 +30,8 @@ android {
         targetSdkVersion 35
         // Raise versionCode by at least one for every release. Android refuses an update
         // whose number is not higher than the installed one.
-        versionCode 1000
-        versionName "1.0.0"
+        versionCode 1001
+        versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     // Without signing details in local.properties the release build is left unsigned, so
